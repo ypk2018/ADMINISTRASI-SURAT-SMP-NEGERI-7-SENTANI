@@ -43,10 +43,10 @@
   margin-top: 2px;
 }
 
-/* Print Engine: Print only the paper preview cleanly */
+/* Print Engine: Professional clean print and PDF saving */
 @media print {
   @page {
-    size: auto;
+    size: portrait;
     margin: 1.5cm 2cm 1.5cm 2cm;
   }
 
@@ -55,6 +55,8 @@
     color: #000000 !important;
     margin: 0 !important;
     padding: 0 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .no-print {
@@ -81,10 +83,29 @@
     box-shadow: none !important;
     border: none !important;
     transform: none !important;
+    page-break-after: always;
+    break-after: page;
+  }
+
+  .print-paper:last-child {
+    page-break-after: avoid;
+    break-after: avoid;
   }
 
   .print-page-break {
     page-break-before: always;
     break-before: page;
+  }
+
+  table {
+    page-break-inside: auto;
+  }
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+  td, th {
+    page-break-inside: avoid;
+    page-break-after: auto;
   }
 }
