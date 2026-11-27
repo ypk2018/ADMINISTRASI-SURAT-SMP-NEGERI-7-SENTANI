@@ -1,0 +1,559 @@
+import {
+  KeteranganData,
+  KeteranganPresetId,
+  PemberitahuanData,
+  PemberitahuanPresetId,
+  SKData,
+  SKPresetId,
+  SchoolConfig,
+} from '../types/letter';
+import { buildDefaultNomorSurat, formatIndonesianDate } from '../utils/exportDoc';
+
+export const DEFAULT_TODAY = new Date().toISOString().slice(0, 10);
+
+export const DEFAULT_SCHOOL_CONFIG: SchoolConfig = {
+  pemerintah: 'PEMERINTAH KABUPATEN JAYAPURA',
+  dinas: 'DINAS PENDIDIKAN',
+  namaSekolah: 'SMP NEGERI 7 SENTANI',
+  npsn: '60300168',
+  statusAkreditasi: 'Terakreditasi B',
+  alamat: 'Jl. Raya Sentani – Kemiri, Distrik Sentani, Kabupaten Jayapura, Papua 99352',
+  kontak: 'Pos-el: smpn7sentani@jayapurakab.go.id',
+  kotaSurat: 'Sentani',
+  kodeSekolah: 'SMPN7-STN',
+  namaKepalaSekolah: 'Drs. Paulus Yoku, M.Pd',
+  nipKepalaSekolah: '19680514 199412 1 002',
+  pangkatKepalaSekolah: 'Pembina Tk. I, IV/b',
+  logoKiriDataUrl: '',
+  logoKananDataUrl: '',
+  tampilkanLogoKanan: true,
+};
+
+export interface PresetOption<T extends string> {
+  id: T;
+  label: string;
+  summary: string;
+}
+
+export const SK_PRESETS: PresetOption<SKPresetId>[] = [
+  {
+    id: 'sk-mengajar',
+    label: 'Pembagian Tugas Mengajar Guru',
+    summary: 'Penetapan jam mengajar, wali kelas, dan tugas tambahan semester/tahun ajaran',
+  },
+  {
+    id: 'sk-panitia',
+    label: 'Pembentukan Panitia Kegiatan',
+    summary: 'Penetapan susunan panitia ujian sekolah, MPLS, PPDB, atau lomba',
+  },
+  {
+    id: 'sk-honorer',
+    label: 'Pengangkatan Guru / Pegawai Tidak Tetap',
+    summary: 'Penetapan penugasan tenaga honorer/GTT/PTT di lingkungan sekolah',
+  },
+  {
+    id: 'sk-kelulusan',
+    label: 'Penetapan Kelulusan / Penerima Program',
+    summary: 'Penetapan kelulusan siswa kelas IX, penerima beasiswa, atau penghargaan',
+  },
+  {
+    id: 'sk-kustom',
+    label: 'SK Kustom / Umum',
+    summary: 'Susun surat keputusan khusus sesuai kebutuhan administrasi sekolah',
+  },
+];
+
+export const KETERANGAN_PRESETS: PresetOption<KeteranganPresetId>[] = [
+  {
+    id: 'ket-aktif-siswa',
+    label: 'Keterangan Siswa Aktif',
+    summary: 'Untuk keperluan beasiswa, KIP, BPJS, tunjangan orang tua, atau lomba',
+  },
+  {
+    id: 'ket-kelakuan-baik',
+    label: 'Keterangan Berkelakuan Baik',
+    summary: 'Untuk pendaftaran PPDB jenjang lanjut, beasiswa, atau seleksi pelajar',
+  },
+  {
+    id: 'ket-pindah',
+    label: 'Keterangan Pindah / Mutasi Sekolah',
+    summary: 'Pengantar resmi perpindahan peserta didik ke sekolah tujuan',
+  },
+  {
+    id: 'ket-aktif-guru',
+    label: 'Keterangan Aktif Mengajar / Bekerja',
+    summary: 'Untuk pemberkasan TPG, PPPK, kredit bank, atau administrasi kepegawaian',
+  },
+  {
+    id: 'ket-kustom',
+    label: 'Surat Keterangan Kustom',
+    summary: 'Keterangan kehilangan ijazah, domisili sekolah, atau keperluan khusus lain',
+  },
+];
+
+export const PEMBERITAHUAN_PRESETS: PresetOption<PemberitahuanPresetId>[] = [
+  {
+    id: 'pem-rapat-ortu',
+    label: 'Rapat Orang Tua / Komite',
+    summary: 'Undangan dan pemberitahuan rapat orang tua/wali peserta didik',
+  },
+  {
+    id: 'pem-ujian',
+    label: 'Jadwal Ujian / Pembagian Rapor',
+    summary: 'Informasi pelaksanaan SAS/STS/Ujian Sekolah atau pengambilan rapor',
+  },
+  {
+    id: 'pem-kegiatan',
+    label: 'Kegiatan Sekolah / Hari Libur',
+    summary: 'Pemberitahuan kegiatan ekstrakurikuler, upacara, atau libur kalender pendidikan',
+  },
+  {
+    id: 'pem-panggilan',
+    label: 'Pemanggilan Orang Tua / Pembinaan',
+    summary: 'Surat resmi pemanggilan orang tua terkait kehadiran atau pembinaan siswa',
+  },
+  {
+    id: 'pem-kustom',
+    label: 'Pemberitahuan Dinas Kustom',
+    summary: 'Edaran resmi umum kepada orang tua, instansi luar, atau warga sekolah',
+  },
+];
+
+export function generateSKNarrative(
+  input: Pick<
+    SKData,
+    | 'presetId'
+    | 'tentang'
+    | 'tahunAjaran'
+    | 'semester'
+    | 'namaKegiatan'
+    | 'namaPenerima'
+    | 'nipAtauNuptk'
+    | 'jabatanBaru'
+    | 'tanggalMulai'
+    | 'tanggalBerakhir'
+    | 'penjelasanTambahan'
+    | 'sertakanLampiran'
+  >,
+  school: SchoolConfig
+): Pick<SKData, 'tentang' | 'menimbang' | 'mengingat' | 'memperhatikan' | 'diktum' | 'judulLampiran'> {
+  const sekolah = school.namaSekolah;
+  const ta = input.tahunAjaran || '2026/2027';
+  const sem = input.semester || 'Ganjil';
+  const kegiatan = input.namaKegiatan || 'Kegiatan Sekolah';
+  const extra = input.penjelasanTambahan?.trim();
+  const mulai = input.tanggalMulai ? formatIndonesianDate(input.tanggalMulai) : 'tanggal ditetapkan';
+  const berakhir = input.tanggalBerakhir ? formatIndonesianDate(input.tanggalBerakhir) : '';
+
+  const baseMengingat = [
+    'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional;',
+    'Peraturan Pemerintah Nomor 4 Tahun 2022 tentang Perubahan atas Peraturan Pemerintah Nomor 57 Tahun 2021 tentang Standar Nasional Pendidikan;',
+    'Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia Nomor 12 Tahun 2024 tentang Kurikulum pada Pendidikan Anak Usia Dini, Jenjang Pendidikan Dasar, dan Jenjang Pendidikan Menengah;',
+    `Program Kerja ${sekolah} Tahun Ajaran ${ta}.`,
+  ];
+
+  if (input.presetId === 'sk-mengajar') {
+    const tentang =
+      input.tentang ||
+      `PEMBAGIAN TUGAS GURU DALAM KEGIATAN BELAJAR MENGAJAR DAN TUGAS TAMBAHAN SEMESTER ${sem.toUpperCase()} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa dalam rangka memperlancar pelaksanaan proses Kegiatan Belajar Mengajar (KBM) di ${sekolah} pada Semester ${sem} Tahun Ajaran ${ta}, perlu ditetapkan pembagian tugas guru dan tugas tambahan;`,
+      'bahwa nama-nama pendidik sebagaimana tercantum dalam lampiran keputusan ini dipandang cakap, memenuhi syarat kualifikasi, dan mampu melaksanakan tugas yang dibebankan;',
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Menetapkan pembagian tugas guru dalam kegiatan belajar mengajar, wali kelas, pembina ekstrakurikuler, dan tugas tambahan lainnya pada Semester ${sem} Tahun Ajaran ${ta} sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: 'Masing-masing guru yang mendapat tugas sebagaimana dimaksud pada Diktum KESATU wajib menyusun perangkat pembelajaran, melaksanakan pembelajaran sesuai jadwal, dan melaporkan hasil pelaksanaan tugas secara berkala kepada Kepala Sekolah.',
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala biaya yang timbul akibat pelaksanaan Keputusan ini dibebankan pada anggaran Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} Tahun Anggaran berjalan sesuai ketentuan yang berlaku.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: 'Keputusan ini berlaku sejak tanggal ditetapkan dan apabila di kemudian hari terdapat kekeliruan dalam penetapan ini akan diadakan perbaikan sebagaimana mestinya.',
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Hasil Rapat Dewan Guru ${sekolah} tentang Pembagian Tugas Mengajar Semester ${sem} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `PEMBAGIAN TUGAS GURU DAN TUGAS TAMBAHAN\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-panitia') {
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN SUSUNAN PANITIA PELAKSANA ${kegiatan.toUpperCase()} ${sekolah} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa untuk menjamin kelancaran, ketertiban, dan akuntabilitas penyelenggaraan ${kegiatan} di ${sekolah} Tahun Ajaran ${ta}, perlu dibentuk Panitia Pelaksana;`,
+      `bahwa pendidik dan tenaga kependidikan yang namanya tercantum dalam lampiran keputusan ini dipandang memenuhi syarat dan memiliki kompetensi untuk melaksanakan tugas kepanitiaan;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Panitia Pelaksana ${kegiatan} ${sekolah} Tahun Ajaran ${ta} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Panitia sebagaimana dimaksud pada Diktum KESATU bertugas merencanakan, mengoordinasikan, melaksanakan, serta menyusun laporan pertanggungjawaban pelaksanaan ${kegiatan} kepada Kepala Sekolah${berakhir ? ` paling lambat setelah kegiatan berakhir pada ${berakhir}` : ''}.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: 'Segala pembiayaan yang diperlukan dalam rangka pelaksanaan kegiatan ini dibebankan pada anggaran sekolah yang relevan sesuai peraturan perundang-undangan yang berlaku.',
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila terdapat kekeliruan akan diperbaiki sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Hasil Rapat Koordinasi Persiapan ${kegiatan} ${sekolah}.`,
+      diktum,
+      judulLampiran: `SUSUNAN PANITIA PELAKSANA ${kegiatan.toUpperCase()}\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-honorer') {
+    const penerima = input.namaPenerima || 'Sdr. [Nama Pegawai]';
+    const nip = input.nipAtauNuptk ? ` (NUPTK/NIK: ${input.nipAtauNuptk})` : '';
+    const jabatan = input.jabatanBaru || 'Guru Tidak Tetap (GTT) / Tenaga Kependidikan';
+    const tentang =
+      input.tentang ||
+      `PENGANGKATAN DAN PENUGASAN ${jabatan.toUpperCase()} PADA ${sekolah} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa untuk memenuhi kebutuhan tenaga pendidik/kependidikan dan kelancaran pelayanan pendidikan di ${sekolah} Tahun Ajaran ${ta}, perlu mengangkat dan menugaskan tenaga honorer sekolah;`,
+      `bahwa Saudara ${penerima}${nip} dipandang memenuhi kualifikasi pendidikan, memiliki dedikasi, serta cakap untuk mengemban tugas sebagai ${jabatan};`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Mengangkat dan menugaskan Saudara ${penerima}${nip} sebagai ${jabatan} pada ${sekolah} untuk Tahun Ajaran ${ta}.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: 'Yang bersangkutan wajib melaksanakan tugas pokok dan fungsi sesuai ketentuan tata tertib sekolah, berpedoman pada etika profesi, serta bertanggung jawab langsung kepada Kepala Sekolah.',
+      },
+      {
+        label: 'KETIGA',
+        isi: `Honorarium atas pelaksanaan tugas sebagaimana dimaksud diberikan setiap bulan sesuai kemampuan dan alokasi Dana BOSP ${sekolah} berdasarkan peraturan yang berlaku.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku mulai tanggal ${mulai}${berakhir ? ` sampai dengan tanggal ${berakhir}` : ''} dan dapat dievaluasi kembali sesuai kebutuhan sekolah.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Kebutuhan formasi pendidik dan tenaga kependidikan ${sekolah} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `RINCIAN PENUGASAN TENAGA HONORER\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-kelulusan') {
+    const tentang =
+      input.tentang ||
+      `PENETAPAN ${kegiatan.toUpperCase()} PESERTA DIDIK ${sekolah} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa dalam rangka pelaksanaan ${kegiatan} pada ${sekolah} Tahun Ajaran ${ta}, perlu ditetapkan peserta didik yang memenuhi kriteria dan persyaratan yang telah ditentukan;`,
+      `bahwa berdasarkan hasil verifikasi dan penilaian dewan guru, nama-nama peserta didik yang tercantum dalam lampiran keputusan ini dinyatakan berhak dan memenuhi syarat;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Menetapkan nama-nama peserta didik sebagaimana tercantum dalam Lampiran Keputusan ini dalam rangka ${kegiatan} pada ${sekolah} Tahun Ajaran ${ta}.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: 'Peserta didik yang tercantum dalam lampiran keputusan ini berhak memperoleh hak dan dokumen administratif sesuai ketentuan yang berlaku di lingkungan Dinas Pendidikan Kabupaten Jayapura.',
+      },
+      {
+        label: 'KETIGA',
+        isi: 'Keputusan ini berlaku sejak tanggal ditetapkan dan apabila di kemudian hari terdapat kekeliruan dalam penetapannya akan diadakan pembetulan seperlunya.',
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Berita Acara Rapat Pleno Dewan Guru ${sekolah} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `DAFTAR PESERTA DIDIK ${kegiatan.toUpperCase()}\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  // sk-kustom
+  const tentang =
+    input.tentang || `${kegiatan.toUpperCase()} DI LINGKUNGAN ${sekolah} TAHUN AJARAN ${ta}`;
+  const menimbang = [
+    `bahwa untuk tertib administrasi dan kelancaran pelaksanaan ${kegiatan} di ${sekolah}, perlu menetapkan Surat Keputusan Kepala Sekolah;`,
+    ...(extra
+      ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`]
+      : [
+          'bahwa pihak-pihak yang ditetapkan dalam keputusan ini dipandang cakap dan bertanggung jawab dalam melaksanakan tugas dimaksud;',
+        ]),
+  ];
+  const diktum = [
+    {
+      label: 'KESATU',
+      isi: `Menetapkan pelaksanaan ${kegiatan} pada ${sekolah} Tahun Ajaran ${ta}${input.namaPenerima ? ` dengan menunjuk ${input.namaPenerima}${input.jabatanBaru ? ` sebagai ${input.jabatanBaru}` : ''}` : ''}${input.sertakanLampiran ? ' sebagaimana tercantum pada lampiran keputusan ini' : ''}.`,
+    },
+    {
+      label: 'KEDUA',
+      isi: 'Pelaksanaan tugas sebagaimana dimaksud pada Diktum KESATU dilaporkan hasilnya kepada Kepala Sekolah sesuai ketentuan yang berlaku.',
+    },
+    {
+      label: 'KETIGA',
+      isi: `Keputusan ini berlaku mulai tanggal ${mulai} dan apabila terdapat kekeliruan di kemudian hari akan dilakukan perbaikan sebagaimana mestinya.`,
+    },
+  ];
+  return {
+    tentang,
+    menimbang,
+    mengingat: baseMengingat,
+    memperhatikan: '',
+    diktum,
+    judulLampiran: `LAMPIRAN KEPUTUSAN ${kegiatan.toUpperCase()}\n${sekolah}`,
+  };
+}
+
+export function generateKeteranganNarrative(
+  input: Pick<
+    KeteranganData,
+    | 'presetId'
+    | 'kategoriSubjek'
+    | 'namaSubjek'
+    | 'kelasAtauJabatan'
+    | 'tahunAjaran'
+    | 'keperluan'
+    | 'sekolahTujuan'
+    | 'alasanPindah'
+    | 'detailTambahan'
+  >,
+  school: SchoolConfig
+): Pick<KeteranganData, 'kalimatPembuka' | 'isiKeterangan' | 'kalimatPenutup'> {
+  const sekolah = school.namaSekolah;
+  const ta = input.tahunAjaran || '2026/2027';
+  const nama = input.namaSubjek || '[Nama Lengkap]';
+  const kelasJabatan = input.kelasAtauJabatan || (input.kategoriSubjek === 'siswa' ? 'VIII' : 'Guru Mata Pelajaran');
+  const keperluan = input.keperluan || 'administrasi yang bersangkutan';
+  const extra = input.detailTambahan?.trim() ? ` ${input.detailTambahan.trim()}` : '';
+
+  const kalimatPembuka = `Yang bertanda tangan di bawah ini, Kepala ${sekolah}, Kecamatan Sentani, Kabupaten Jayapura, menerangkan dengan sesungguhnya bahwa:`;
+
+  let isiKeterangan = '';
+  if (input.presetId === 'ket-aktif-siswa') {
+    isiKeterangan = `Adalah benar nama tersebut di atas merupakan peserta didik aktif yang terdaftar dan mengikuti kegiatan belajar mengajar di ${sekolah} pada Kelas ${kelasJabatan} Tahun Ajaran ${ta}. Surat keterangan ini diterbitkan sebagai persyaratan untuk ${keperluan}.${extra}`;
+  } else if (input.presetId === 'ket-kelakuan-baik') {
+    isiKeterangan = `Adalah benar peserta didik yang terdaftar di ${sekolah} pada Kelas ${kelasJabatan} Tahun Ajaran ${ta}. Berdasarkan catatan pembinaan kesiswaan dan bimbingan konseling sekolah, yang bersangkutan selama menempuh pendidikan di ${sekolah} senantiasa berkelakuan baik, menaati tata tertib sekolah, serta tidak pernah terlibat dalam pelanggaran disiplin berat maupun penyalahgunaan narkotika/obat terlarang. Surat keterangan ini diberikan untuk keperluan ${keperluan}.${extra}`;
+  } else if (input.presetId === 'ket-pindah') {
+    const tujuan = input.sekolahTujuan || '[Nama Sekolah Tujuan]';
+    const alasan = input.alasanPindah || 'mengikuti kepindahan domisili orang tua/wali';
+    isiKeterangan = `Adalah benar peserta didik aktif ${sekolah} pada Kelas ${kelasJabatan} Tahun Ajaran ${ta}. Bersama ini menerangkan bahwa yang bersangkutan mengajukan pindah sekolah (mutasi) ke ${tujuan} dikarenakan ${alasan}. Seluruh kewajiban administrasi peserta didik di ${sekolah} telah diselesaikan dengan baik sesuai ketentuan yang berlaku.${extra}`;
+  } else if (input.presetId === 'ket-aktif-guru') {
+    isiKeterangan = `Adalah benar pendidik/tenaga kependidikan yang aktif bertugas di ${sekolah} dengan jabatan sebagai ${kelasJabatan} pada Tahun Ajaran ${ta}. Yang bersangkutan melaksanakan tugas kedinasan secara penuh dengan penuh rasa tanggung jawab. Surat keterangan ini dibuat untuk melengkapi persyaratan ${keperluan}.${extra}`;
+  } else {
+    isiKeterangan = `Adalah benar bagian dari warga ${sekolah} (${kelasJabatan}) pada Tahun Ajaran ${ta}. Surat keterangan ini diterbitkan secara resmi guna menerangkan bahwa ${nama} benar memerlukan dokumen ini untuk kepentingan ${keperluan}.${extra}`;
+  }
+
+  const kalimatPenutup =
+    'Demikian surat keterangan ini dibuat dengan sebenarnya agar dapat dipergunakan sebagaimana mestinya. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.';
+
+  return { kalimatPembuka, isiKeterangan, kalimatPenutup };
+}
+
+export function generatePemberitahuanNarrative(
+  input: Pick<
+    PemberitahuanData,
+    | 'presetId'
+    | 'hal'
+    | 'hariTanggal'
+    | 'waktu'
+    | 'tempat'
+    | 'agendaAtauIsi'
+    | 'himbauanTambahan'
+  >,
+  school: SchoolConfig
+): Pick<PemberitahuanData, 'hal' | 'paragrafPembuka' | 'paragrafIsi' | 'paragrafPenutup'> {
+  const sekolah = school.namaSekolah;
+  const agenda = input.agendaAtauIsi || 'kegiatan sekolah';
+  const tambahan = input.himbauanTambahan?.trim();
+
+  if (input.presetId === 'pem-rapat-ortu') {
+    const hal = input.hal || 'Pemberitahuan & Undangan Rapat Orang Tua/Wali Peserta Didik';
+    return {
+      hal,
+      paragrafPembuka: `Sehubungan dengan agenda program kerja ${sekolah} dalam rangka peningkatan mutu pembelajaran dan pembinaan karakter peserta didik, kami mengharapkan kehadiran Bapak/Ibu Orang Tua/Wali Peserta Didik pada pertemuan yang akan dilaksanakan pada:`,
+      paragrafIsi: `Mengingat pentingnya agenda pembahasan mengenai ${agenda}, kami mohon kehadiran Bapak/Ibu tepat pada waktunya.${tambahan ? ` ${tambahan}` : ''}`,
+      paragrafPenutup:
+        'Demikian surat pemberitahuan dan undangan ini kami sampaikan. Atas perhatian, dukungan, dan kehadiran Bapak/Ibu, kami ucapkan terima kasih.',
+    };
+  }
+
+  if (input.presetId === 'pem-ujian') {
+    const hal = input.hal || 'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Pembagian Rapor';
+    return {
+      hal,
+      paragrafPembuka: `Berdasarkan Kalender Pendidikan Dinas Pendidikan Kabupaten Jayapura serta Program Akademik ${sekolah}, bersama ini kami memberitahukan kepada Bapak/Ibu Orang Tua/Wali Peserta Didik bahwa sekolah akan menyelenggarakan ${agenda} sesuai jadwal berikut:`,
+      paragrafIsi: `Sehubungan dengan hal tersebut, kami memohon kerja sama Bapak/Ibu untuk membimbing serta memastikan putra/putrinya mempersiapkan diri dengan baik, menjaga kesehatan, dan hadir tepat waktu sesuai tata tertib sekolah.${tambahan ? ` ${tambahan}` : ''}`,
+      paragrafPenutup:
+        'Demikian pemberitahuan ini kami sampaikan untuk diketahui dan dilaksanakan sebagaimana mestinya. Terima kasih atas perhatian dan kerja sama Bapak/Ibu.',
+    };
+  }
+
+  if (input.presetId === 'pem-kegiatan') {
+    const hal = input.hal || `Pemberitahuan Pelaksanaan ${agenda}`;
+    return {
+      hal,
+      paragrafPembuka: `Dalam rangka mendukung pelaksanaan program sekolah dan kalender pendidikan ${sekolah}, bersama ini kami sampaikan pemberitahuan resmi mengenai pelaksanaan ${agenda} dengan rincian sebagai berikut:`,
+      paragrafIsi: `Seluruh warga sekolah dan orang tua/wali peserta didik diharapkan dapat menyesuaikan jadwal serta memperhatikan ketentuan pelaksanaan kegiatan dimaksud.${tambahan ? ` ${tambahan}` : ''}`,
+      paragrafPenutup:
+        'Demikian surat pemberitahuan ini disampaikan. Atas perhatian dan kerja sama seluruh pihak, kami sampaikan terima kasih.',
+    };
+  }
+
+  if (input.presetId === 'pem-panggilan') {
+    const hal = input.hal || 'Pemberitahuan dan Pemanggilan Orang Tua/Wali Peserta Didik';
+    return {
+      hal,
+      paragrafPembuka: `Sehubungan dengan pembinaan kedisiplinan, kehadiran, dan perkembangan akademik peserta didik di ${sekolah}, bersama ini kami mengundang Bapak/Ibu Orang Tua/Wali Peserta Didik untuk hadir berkonsultasi bersama pihak sekolah pada:`,
+      paragrafIsi: `Pertemuan ini sangat diperlukan guna membahas dan mencari solusi terbaik terkait ${agenda}.${tambahan ? ` ${tambahan}` : ' Apabila berhalangan hadir pada waktu tersebut, mohon dapat menghubungi Wali Kelas atau Bagian Kesiswaan sebelumnya.'}`,
+      paragrafPenutup:
+        'Demikian surat pemberitahuan ini kami sampaikan. Besar harapan kami atas kehadiran Bapak/Ibu demi kebaikan bersama. Terima kasih.',
+    };
+  }
+
+  // pem-kustom
+  const hal = input.hal || `Pemberitahuan Resmi ${sekolah}`;
+  return {
+    hal,
+    paragrafPembuka: `Melalui surat ini, pimpinan ${sekolah} menyampaikan pemberitahuan resmi terkait ${agenda} kepada seluruh pihak yang berkepentingan dengan keterangan pelaksanaan sebagai berikut:`,
+    paragrafIsi: `${tambahan || 'Mohon kiranya informasi ini dapat diperhatikan dan ditindaklanjuti sesuai ketentuan yang berlaku di lingkungan sekolah.'}`,
+    paragrafPenutup:
+      'Demikian surat pemberitahuan ini kami buat untuk menjadi perhatian bersama. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.',
+  };
+}
+
+export function createInitialSKData(school: SchoolConfig, seq = 1): SKData {
+  const baseInput = {
+    presetId: 'sk-mengajar' as SKPresetId,
+    tentang: '',
+    tahunAjaran: '2026/2027',
+    semester: 'Ganjil' as const,
+    namaKegiatan: 'Kegiatan Belajar Mengajar dan Tugas Tambahan Guru',
+    namaPenerima: '',
+    nipAtauNuptk: '',
+    jabatanBaru: '',
+    tanggalMulai: DEFAULT_TODAY,
+    tanggalBerakhir: '',
+    penjelasanTambahan: '',
+    sertakanLampiran: true,
+  };
+  const narrative = generateSKNarrative(baseInput, school);
+  return {
+    ...baseInput,
+    nomorSurat: buildDefaultNomorSurat('sk', seq, school, DEFAULT_TODAY),
+    tanggalSurat: DEFAULT_TODAY,
+    ...narrative,
+    tembusan: [
+      'Kepala Dinas Pendidikan Kabupaten Jayapura',
+      `Pengawas Pembina ${school.namaSekolah}`,
+      'Arsip',
+    ],
+    kolomLampiran: ['Nama / NIP', 'Pangkat / Golongan', 'Tugas Mengajar / Tambahan'],
+    barisLampiran: [
+      {
+        id: 'row-1',
+        col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+        col2: 'Penata Tk. I, III/d',
+        col3: 'Guru Matematika (24 JP)\nWakil Kepala Sekolah Urusan Kurikulum',
+      },
+      {
+        id: 'row-2',
+        col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+        col2: 'Penata, III/c',
+        col3: 'Guru Bahasa Indonesia (24 JP)\nWali Kelas VIII A',
+      },
+      {
+        id: 'row-3',
+        col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+        col2: 'Penata Muda Tk. I, III/b',
+        col3: 'Kepala Laboratorium IPA',
+      },
+    ],
+    isManualText: false,
+  };
+}
+
+export function createInitialKeteranganData(school: SchoolConfig, seq = 2): KeteranganData {
+  const baseInput = {
+    presetId: 'ket-aktif-siswa' as KeteranganPresetId,
+    kategoriSubjek: 'siswa' as const,
+    namaSubjek: 'Agustinus Ohee',
+    nomorInduk: '20240145 / 0098412345',
+    tempatTanggalLahir: 'Sentani, 14 Agustus 2011',
+    jenisKelamin: 'Laki-laki' as const,
+    kelasAtauJabatan: 'VIII A',
+    namaOrangTua: 'Yakob Ohee',
+    alamatSubjek: 'Kampung Hobong, Distrik Sentani, Kabupaten Jayapura',
+    keperluan: 'Pengurusan Beasiswa Program Indonesia Pintar (PIP)',
+    tahunAjaran: '2026/2027',
+    sekolahTujuan: '',
+    alasanPindah: '',
+    detailTambahan: '',
+  };
+  const narrative = generateKeteranganNarrative(baseInput, school);
+  return {
+    ...baseInput,
+    nomorSurat: buildDefaultNomorSurat('keterangan', seq, school, DEFAULT_TODAY),
+    tanggalSurat: DEFAULT_TODAY,
+    ...narrative,
+    isManualText: false,
+  };
+}
+
+export function createInitialPemberitahuanData(
+  school: SchoolConfig,
+  seq = 3
+): PemberitahuanData {
+  const baseInput = {
+    presetId: 'pem-rapat-ortu' as PemberitahuanPresetId,
+    hal: '',
+    hariTanggal: 'Sabtu, 5 Desember 2026',
+    waktu: '09.00 WIT s.d. Selesai',
+    tempat: `Aula ${school.namaSekolah}`,
+    agendaAtauIsi: 'Persiapan Penilaian Akhir Semester Ganjil dan Program Sekolah Tahun Ajaran 2026/2027',
+    himbauanTambahan: 'Diharapkan orang tua/wali hadir tepat waktu tanpa diwakilkan.',
+  };
+  const narrative = generatePemberitahuanNarrative(baseInput, school);
+  return {
+    ...baseInput,
+    nomorSurat: buildDefaultNomorSurat('pemberitahuan', seq, school, DEFAULT_TODAY),
+    tanggalSurat: DEFAULT_TODAY,
+    lampiran: '-',
+    kepadaYth: `Bapak/Ibu Orang Tua/Wali Peserta Didik\nKelas VII, VIII, dan IX ${school.namaSekolah}`,
+    diTempat: 'Sentani',
+    salamPembuka: 'Dengan hormat,',
+    ...narrative,
+    sertakanTabelDetail: true,
+    tembusan: ['Ketua Komite Sekolah', 'Arsip'],
+    isManualText: false,
+  };
+}

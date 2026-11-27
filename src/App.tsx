@@ -1,0 +1,539 @@
+import React, { useEffect, useState } from 'react';
+import {
+  BookmarkCheck,
+  Check,
+  Copy,
+  FileDown,
+  Printer,
+  RotateCcw,
+} from 'lucide-react';
+import { ArchiveView } from './components/ArchiveView';
+import { GuideView } from './components/GuideView';
+import { LetterForm } from './components/LetterForm';
+import { LetterPreview } from './components/LetterPreview';
+import { SchoolSettingsView } from './components/SchoolSettingsView';
+import {
+  DEFAULT_SCHOOL_CONFIG,
+  createInitialKeteranganData,
+  createInitialPemberitahuanData,
+  createInitialSKData,
+} from './data/presets';
+import {
+  KeteranganData,
+  LetterDraftState,
+  LetterType,
+  PaperSize,
+  PemberitahuanData,
+  SKData,
+  SavedLetter,
+  SchoolConfig,
+} from './types/letter';
+import {
+  buildDefaultNomorSurat,
+  buildPlainTextLetter,
+  exportLetterToWordDoc,
+} from './utils/exportDoc';
+
+type NavTab = 'editor' | 'archive' | 'settings' | 'guide';
+
+const STORAGE_SCHOOL_KEY = 'smpn7_sentani_school_config_v1';
+const STORAGE_DRAFT_KEY = 'smpn7_sentani_letter_draft_v1';
+const STORAGE_ARCHIVE_KEY = 'smpn7_sentani_letter_archive_v1';
+
+function loadSchoolConfig(): SchoolConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_SCHOOL_KEY);
+    if (raw) {
+      return { ...DEFAULT_SCHOOL_CONFIG, ...JSON.parse(raw) };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return DEFAULT_SCHOOL_CONFIG;
+}
+
+function loadDraftState(school: SchoolConfig): LetterDraftState {
+  try {
+    const raw = localStorage.getItem(STORAGE_DRAFT_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<LetterDraftState>;
+      return {
+        activeType: parsed.activeType || 'sk',
+        paperSize: parsed.paperSize || 'A4',
+        sk: parsed.sk ? { ...createInitialSKData(school), ...parsed.sk } : createInitialSKData(school),
+        keterangan: parsed.keterangan
+          ? { ...createInitialKeteranganData(school), ...parsed.keterangan }
+          : createInitialKeteranganData(school),
+        pemberitahuan: parsed.pemberitahuan
+          ? { ...createInitialPemberitahuanData(school), ...parsed.pemberitahuan }
+          : createInitialPemberitahuanData(school),
+      };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return {
+    activeType: 'sk',
+    paperSize: 'A4',
+    sk: createInitialSKData(school, 1),
+    keterangan: createInitialKeteranganData(school, 2),
+    pemberitahuan: createInitialPemberitahuanData(school, 3),
+  };
+}
+
+function loadArchive(): SavedLetter[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_ARCHIVE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return [];
+}
+
+export default function App() {
+  const [school, setSchool] = useState<SchoolConfig>(() => loadSchoolConfig());
+  const [draft, setDraft] = useState<LetterDraftState>(() => loadDraftState(loadSchoolConfig()));
+  const [archive, setArchive] = useState<SavedLetter[]>(() => loadArchive());
+  const [activeTab, setActiveTab] = useState<NavTab>('editor');
+  const [zoom, setZoom] = useState<number>(0.8);
+  const [feedback, setFeedback] = useState<string>('');
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_SCHOOL_KEY, JSON.stringify(school));
+    } catch {
+      // ignore quota errors
+    }
+  }, [school]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // ignore quota errors
+    }
+  }, [draft]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_ARCHIVE_KEY, JSON.stringify(archive));
+    } catch {
+      // ignore quota errors
+    }
+  }, [archive]);
+
+  const showToast = (msg: string) => {
+    setFeedback(msg);
+    window.setTimeout(() => {
+      setFeedback((prev) => (prev === msg ? '' : prev));
+    }, 2600);
+  };
+
+  const activeData =
+    draft.activeType === 'sk'
+      ? draft.sk
+      : draft.activeType === 'keterangan'
+        ? draft.keterangan
+        : draft.pemberitahuan;
+
+  const handlePrint = () => {
+    if (activeTab !== 'editor') {
+      setActiveTab('editor');
+      window.setTimeout(() => window.print(), 80);
+    } else {
+      window.print();
+    }
+  };
+
+  const handleDownloadWord = () => {
+    exportLetterToWordDoc(draft.activeType, school, activeData);
+    showToast('File Word (.doc) berhasil diunduh');
+  };
+
+  const handleCopyPlainText = async () => {
+    const text = buildPlainTextLetter(draft.activeType, school, activeData);
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Naskah surat disalin ke clipboard');
+    } catch {
+      showToast('Gagal menyalin teks');
+    }
+  };
+
+  const handleSaveToArchive = () => {
+    let title = '';
+    let nomorSurat = '';
+    let tanggalSurat = '';
+    let subjectSummary = '';
+
+    if (draft.activeType === 'sk') {
+      title = draft.sk.tentang || 'Surat Keputusan Kepala Sekolah';
+      nomorSurat = draft.sk.nomorSurat;
+      tanggalSurat = draft.sk.tanggalSurat;
+      subjectSummary =
+        draft.sk.namaPenerima ||
+        (draft.sk.sertakanLampiran
+          ? `${draft.sk.barisLampiran.length} penerima pada lampiran`
+          : draft.sk.namaKegiatan);
+    } else if (draft.activeType === 'keterangan') {
+      title = draft.keterangan.keperluan || 'Surat Keterangan Sekolah';
+      nomorSurat = draft.keterangan.nomorSurat;
+      tanggalSurat = draft.keterangan.tanggalSurat;
+      subjectSummary = `${draft.keterangan.namaSubjek} (${draft.keterangan.kelasAtauJabatan})`;
+    } else {
+      title = draft.pemberitahuan.hal || 'Surat Pemberitahuan';
+      nomorSurat = draft.pemberitahuan.nomorSurat;
+      tanggalSurat = draft.pemberitahuan.tanggalSurat;
+      subjectSummary = draft.pemberitahuan.kepadaYth.replace(/\n/g, ' ');
+    }
+
+    const entry: SavedLetter = {
+      id: `arsip-${Date.now()}`,
+      type: draft.activeType,
+      title,
+      nomorSurat,
+      tanggalSurat,
+      subjectSummary,
+      savedAt: new Date().toISOString(),
+      payload: JSON.parse(JSON.stringify(activeData)),
+    };
+
+    setArchive((prev) => [entry, ...prev]);
+    showToast('Surat disimpan ke Arsip');
+  };
+
+  const handleLoadFromArchive = (letter: SavedLetter) => {
+    setDraft((prev) => {
+      if (letter.type === 'sk') {
+        return { ...prev, activeType: 'sk', sk: letter.payload as SKData };
+      }
+      if (letter.type === 'keterangan') {
+        return {
+          ...prev,
+          activeType: 'keterangan',
+          keterangan: letter.payload as KeteranganData,
+        };
+      }
+      return {
+        ...prev,
+        activeType: 'pemberitahuan',
+        pemberitahuan: letter.payload as PemberitahuanData,
+      };
+    });
+    setActiveTab('editor');
+    showToast('Surat dimuat ke editor');
+  };
+
+  const handleDuplicateFromArchive = (letter: SavedLetter) => {
+    const seq = archive.length + 1;
+    const today = new Date().toISOString().slice(0, 10);
+    const cloned = JSON.parse(JSON.stringify(letter.payload));
+    cloned.tanggalSurat = today;
+    cloned.nomorSurat = buildDefaultNomorSurat(letter.type, seq, school, today);
+
+    setDraft((prev) => {
+      if (letter.type === 'sk') {
+        return { ...prev, activeType: 'sk', sk: cloned as SKData };
+      }
+      if (letter.type === 'keterangan') {
+        return {
+          ...prev,
+          activeType: 'keterangan',
+          keterangan: cloned as KeteranganData,
+        };
+      }
+      return {
+        ...prev,
+        activeType: 'pemberitahuan',
+        pemberitahuan: cloned as PemberitahuanData,
+      };
+    });
+    setActiveTab('editor');
+    showToast('Salinan surat siap diedit dengan nomor baru');
+  };
+
+  const handleResetActiveLetter = () => {
+    const seq = archive.length + 1;
+    setDraft((prev) => {
+      if (prev.activeType === 'sk') {
+        return { ...prev, sk: createInitialSKData(school, seq) };
+      }
+      if (prev.activeType === 'keterangan') {
+        return { ...prev, keterangan: createInitialKeteranganData(school, seq) };
+      }
+      return {
+        ...prev,
+        pemberitahuan: createInitialPemberitahuanData(school, seq),
+      };
+    });
+    showToast('Form dikembalikan ke contoh awal');
+  };
+
+  const paperWidthPx = 794;
+  const paperHeightPx = draft.paperSize === 'F4' ? 1247 : 1122;
+  const pageCount =
+    draft.activeType === 'sk' &&
+    draft.sk.sertakanLampiran &&
+    draft.sk.barisLampiran.length > 0
+      ? 2
+      : 1;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Top Bar — 3-Zone Contract */}
+      <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
+        <a
+          href="#editor"
+          onClick={(e) => {
+            e.preventDefault();
+            setActiveTab('editor');
+          }}
+          className="font-display text-base font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0"
+        >
+          SMPN 7 Sentani
+        </a>
+
+        <nav
+          className="flex items-center gap-5 sm:gap-6 overflow-x-auto text-sm font-medium"
+          aria-label="Navigasi utama"
+        >
+          {(
+            [
+              ['editor', 'Buat Surat'],
+              ['archive', `Arsip (${archive.length})`],
+              ['settings', 'Pengaturan Kop'],
+              ['guide', 'Panduan'],
+            ] as const
+          ).map(([tabId, label]) => {
+            const active = activeTab === tabId;
+            return (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setActiveTab(tabId)}
+                className={`py-4 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  active
+                    ? 'border-slate-900 text-slate-900 font-semibold'
+                    : 'border-transparent text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </nav>
+
+        <div className="shrink-0">
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>Cetak / PDF</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1">
+        {activeTab === 'editor' && (
+          <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)]">
+            {/* Left Column: Form Builder */}
+            <section
+              aria-label="Formulir penyusunan surat"
+              className="no-print w-full lg:w-[46%] xl:w-[44%] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 p-5 sm:p-6 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-4 mb-5 pb-4 border-b border-slate-200">
+                <div>
+                  <h1 className="text-lg font-bold text-slate-900 tracking-tight text-balance">
+                    Pembuat Surat Resmi Sekolah
+                  </h1>
+                  <p className="text-xs text-slate-600 mt-0.5">
+                    Pilih jenis surat dan isi data — seluruh naskah disusun otomatis untuk {school.namaSekolah}.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleResetActiveLetter}
+                  title="Kembalikan contoh isian awal"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset</span>
+                </button>
+              </div>
+
+              <LetterForm
+                activeType={draft.activeType}
+                onChangeType={(type: LetterType) =>
+                  setDraft((prev) => ({ ...prev, activeType: type }))
+                }
+                school={school}
+                sk={draft.sk}
+                onChangeSK={(next: SKData) =>
+                  setDraft((prev) => ({ ...prev, sk: next }))
+                }
+                keterangan={draft.keterangan}
+                onChangeKeterangan={(next: KeteranganData) =>
+                  setDraft((prev) => ({ ...prev, keterangan: next }))
+                }
+                pemberitahuan={draft.pemberitahuan}
+                onChangePemberitahuan={(next: PemberitahuanData) =>
+                  setDraft((prev) => ({ ...prev, pemberitahuan: next }))
+                }
+                nextSequence={archive.length + 1}
+              />
+            </section>
+
+            {/* Right Column: Live Paper Preview & Export Toolbar */}
+            <section
+              aria-label="Pratinjau dokumen surat"
+              className="w-full lg:w-[54%] xl:w-[56%] flex flex-col bg-slate-100/80"
+            >
+              {/* Workspace Action Toolbar */}
+              <div className="no-print sticky top-14 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  {/* Paper Size Segmented */}
+                  <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
+                    {(['A4', 'F4'] as PaperSize[]).map((size) => (
+                      <button
+                        key={size}
+                        type="button"
+                        onClick={() =>
+                          setDraft((prev) => ({ ...prev, paperSize: size }))
+                        }
+                        className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                          draft.paperSize === size
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {size}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Zoom Controls */}
+                  <div className="hidden sm:flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
+                    {[
+                      { label: '70%', val: 0.7 },
+                      { label: '80%', val: 0.8 },
+                      { label: '95%', val: 0.95 },
+                    ].map((z) => (
+                      <button
+                        key={z.label}
+                        type="button"
+                        onClick={() => setZoom(z.val)}
+                        className={`px-2 py-1 text-xs font-medium rounded transition-colors tabular-nums whitespace-nowrap shrink-0 ${
+                          zoom === z.val
+                            ? 'bg-white text-slate-900 shadow-xs'
+                            : 'text-slate-600 hover:text-slate-900'
+                        }`}
+                      >
+                        {z.label}
+                      </button>
+                    ))}
+                  </div>
+
+                  <span className="text-xs text-slate-500 tabular-nums hidden md:inline">
+                    {pageCount} halaman
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 flex-wrap">
+                  {feedback && (
+                    <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700 mr-1">
+                      <Check className="w-3.5 h-3.5" />
+                      <span>{feedback}</span>
+                    </span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCopyPlainText}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Salin Teks</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadWord}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <FileDown className="w-3.5 h-3.5" />
+                    <span>Unduh Word</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveToArchive}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-900 rounded-md hover:bg-slate-900 hover:text-white transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <BookmarkCheck className="w-3.5 h-3.5" />
+                    <span>Simpan Arsip</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Paper Viewport */}
+              <div className="flex-1 overflow-auto p-4 sm:p-6 flex justify-center">
+                <div
+                  className="print-only-container origin-top transition-transform duration-150"
+                  style={{
+                    width: `${paperWidthPx * zoom}px`,
+                    minHeight: `${(paperHeightPx * pageCount + (pageCount - 1) * 24) * zoom}px`,
+                  }}
+                >
+                  <div
+                    className="print-only-container origin-top-left"
+                    style={{
+                      transform: `scale(${zoom})`,
+                      width: `${paperWidthPx}px`,
+                    }}
+                  >
+                    <LetterPreview
+                      type={draft.activeType}
+                      paperSize={draft.paperSize}
+                      school={school}
+                      sk={draft.sk}
+                      keterangan={draft.keterangan}
+                      pemberitahuan={draft.pemberitahuan}
+                    />
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {activeTab === 'archive' && (
+          <ArchiveView
+            letters={archive}
+            onLoadLetter={handleLoadFromArchive}
+            onDuplicateLetter={handleDuplicateFromArchive}
+            onDeleteLetter={(id) =>
+              setArchive((prev) => prev.filter((item) => item.id !== id))
+            }
+            onGoToCreate={() => setActiveTab('editor')}
+          />
+        )}
+
+        {activeTab === 'settings' && (
+          <SchoolSettingsView
+            school={school}
+            onChangeSchool={setSchool}
+            onDone={() => setActiveTab('editor')}
+          />
+        )}
+
+        {activeTab === 'guide' && (
+          <GuideView onGoToCreate={() => setActiveTab('editor')} />
+        )}
+      </main>
+    </div>
+  );
+}
