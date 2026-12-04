@@ -7,7 +7,11 @@ import {
   SKData,
   SchoolConfig,
 } from '../types/letter';
-import { formatIndonesianDate, parseLampiranItems } from '../utils/exportDoc';
+import {
+  formatIndonesianDate,
+  parseLampiranItems,
+  resolvePemberitahuanSchoolName,
+} from '../utils/exportDoc';
 import { formatKepadaUjian } from '../utils/studentImport';
 import { KopSuratLogo } from './KopSuratLogo';
 
@@ -61,12 +65,35 @@ const KopSuratBlock: React.FC<{ school: SchoolConfig }> = ({ school }) => (
   </div>
 );
 
+function renderKepadaFormatted(kepada: string): React.ReactNode {
+  return kepada.split('\n').map((line, idx, arr) => {
+    const match = line.match(/^(a\.n\.?\s+)(.+)$/i);
+    return (
+      <React.Fragment key={`kepada-line-${idx}`}>
+        {match ? (
+          <>
+            <span>{match[1]}</span>
+            <span className="font-bold">{match[2]}</span>
+          </>
+        ) : (
+          <span>{line}</span>
+        )}
+        {idx < arr.length - 1 && <br />}
+      </React.Fragment>
+    );
+  });
+}
+
 const PemberitahuanContent: React.FC<{
   school: SchoolConfig;
   pemberitahuan: PemberitahuanData;
   overrideKepada?: string;
 }> = ({ school, pemberitahuan, overrideKepada }) => {
   const kepada = overrideKepada ?? pemberitahuan.kepadaYth;
+  const kepalaSchoolName = resolvePemberitahuanSchoolName(
+    school.namaSekolah,
+    pemberitahuan.tempat
+  );
   return (
     <div>
       <div className="flex justify-between items-start gap-6 mb-5 text-[11.2pt]">
@@ -92,9 +119,9 @@ const PemberitahuanContent: React.FC<{
 
         <div className="w-[40%] leading-snug">
           <div>Kepada Yth.</div>
-          <div className="font-bold whitespace-pre-line">{kepada}</div>
+          <div>{renderKepadaFormatted(kepada)}</div>
           <div>di –</div>
-          <div className="pl-5 font-bold">
+          <div className="pl-5">
             {pemberitahuan.diTempat || 'Tempat'}
           </div>
         </div>
@@ -120,21 +147,21 @@ const PemberitahuanContent: React.FC<{
               <tr>
                 <td className="py-0.5 align-top">Waktu</td>
                 <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5">{pemberitahuan.waktu}</td>
+                <td className="py-0.5 font-bold">{pemberitahuan.waktu}</td>
               </tr>
             )}
             {pemberitahuan.tempat && (
               <tr>
                 <td className="py-0.5 align-top">Tempat</td>
                 <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5">{pemberitahuan.tempat}</td>
+                <td className="py-0.5 font-bold">{pemberitahuan.tempat}</td>
               </tr>
             )}
             {pemberitahuan.agendaAtauIsi && (
               <tr>
                 <td className="py-0.5 align-top">Agenda / Keperluan</td>
                 <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5 pr-8">{pemberitahuan.agendaAtauIsi}</td>
+                <td className="py-0.5 pr-8 font-bold">{pemberitahuan.agendaAtauIsi}</td>
               </tr>
             )}
           </tbody>
@@ -155,7 +182,7 @@ const PemberitahuanContent: React.FC<{
           <div>
             {school.kotaSurat}, {formatIndonesianDate(pemberitahuan.tanggalSurat)}
           </div>
-          <div>Kepala {school.namaSekolah},</div>
+          <div>Kepala {kepalaSchoolName},</div>
           <div className="h-[72px]" />
           <div className="font-bold underline">{school.namaKepalaSekolah}</div>
           {school.pangkatKepalaSekolah && (
@@ -167,7 +194,7 @@ const PemberitahuanContent: React.FC<{
 
       {pemberitahuan.tembusan.filter((t) => t.trim()).length > 0 && (
         <div className="mt-6 text-[10pt] leading-snug">
-          <div className="font-bold underline">Tembusan:</div>
+          <div className="underline">Tembusan Yth :</div>
           <ol className="list-decimal ml-5 mt-1 space-y-0.5">
             {pemberitahuan.tembusan
               .filter((t) => t.trim())

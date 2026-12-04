@@ -76,6 +76,71 @@ export function parseLampiranItems(raw: string): string[] {
     .filter(Boolean);
 }
 
+const SCHOOL_ACRONYMS = new Set([
+  'SMP',
+  'SMPN',
+  'SD',
+  'SDN',
+  'SMA',
+  'SMAN',
+  'SMK',
+  'SMKN',
+  'MTS',
+  'MTSN',
+  'MA',
+  'MAN',
+  'MI',
+  'MIN',
+  'SLB',
+  'PAUD',
+  'TK',
+  'UPT',
+  'UPTD',
+]);
+
+export function formatSchoolTitleCase(raw: string): string {
+  const cleaned = raw.trim().replace(/\s+/g, ' ');
+  if (!cleaned) return '';
+  return cleaned
+    .split(' ')
+    .map((word) => {
+      const upper = word.toUpperCase();
+      if (upper === 'MTS') return 'MTs';
+      if (upper === 'MTSN') return 'MTsN';
+      if (SCHOOL_ACRONYMS.has(upper)) return upper;
+      if (/^[IVXLCDM]+$/i.test(word) && word.length <= 4 && upper === word) {
+        return upper;
+      }
+      if (/^\d+$/.test(word)) return word;
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    })
+    .join(' ');
+}
+
+export function resolvePemberitahuanSchoolName(
+  defaultSchoolName: string,
+  tempat?: string
+): string {
+  const fallback = formatSchoolTitleCase(defaultSchoolName) || defaultSchoolName;
+  if (!tempat || !tempat.trim()) return fallback;
+
+  const match = tempat.match(
+    /\b((?:SMPN?|SDN?|SMAN?|SMKN?|MTsN?|MAN|MIN|SLB|PAUD|TK)\b[^,;\n(]*)/i
+  );
+  if (!match) return fallback;
+
+  const extracted = match[1].trim().replace(/\s+/g, ' ');
+  if (!extracted) return fallback;
+
+  if (
+    extracted === extracted.toUpperCase() ||
+    extracted === extracted.toLowerCase()
+  ) {
+    return formatSchoolTitleCase(extracted);
+  }
+  return extracted;
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, '&amp;')
@@ -378,19 +443,36 @@ export function exportLetterToWordDoc(
   URL.revokeObjectURL(url);
 }
 
+function renderKepadaWordHtml(kepada: string): string {
+  return kepada
+    .split('\n')
+    .map((line) => {
+      const match = line.match(/^(a\.n\.?\s+)(.+)$/i);
+      if (match) {
+        return `${escapeHtml(match[1])}<strong>${escapeHtml(match[2])}</strong>`;
+      }
+      return escapeHtml(line);
+    })
+    .join('<br/>');
+}
+
 function renderPemberitahuanBodyHtml(
   school: SchoolConfig,
   pem: PemberitahuanData,
   overrideKepada?: string
 ): string {
   const kepada = overrideKepada ?? pem.kepadaYth;
+  const kepalaSchoolName = resolvePemberitahuanSchoolName(
+    school.namaSekolah,
+    pem.tempat
+  );
   const detailTable = pem.sertakanTabelDetail
     ? `
       <table style="width:100%; margin:8px 0 12px 32px; border-collapse:collapse; font-size:11.5pt;">
-        ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td>${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
-        ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td>${escapeHtml(pem.waktu)}</td></tr>` : ''}
-        ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td>${escapeHtml(pem.tempat)}</td></tr>` : ''}
-        ${pem.agendaAtauIsi ? `<tr><td style="padding:2px 0; vertical-align:top;">Agenda / Keperluan</td><td style="vertical-align:top;">:</td><td>${escapeHtml(pem.agendaAtauIsi)}</td></tr>` : ''}
+        ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
+        ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.waktu)}</td></tr>` : ''}
+        ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.tempat)}</td></tr>` : ''}
+        ${pem.agendaAtauIsi ? `<tr><td style="padding:2px 0; vertical-align:top;">Agenda / Keperluan</td><td style="vertical-align:top;">:</td><td style="font-weight:bold;">${escapeHtml(pem.agendaAtauIsi)}</td></tr>` : ''}
       </table>`
     : '';
 
@@ -398,7 +480,7 @@ function renderPemberitahuanBodyHtml(
     pem.tembusan.filter((t) => t.trim()).length > 0
       ? `
       <div style="margin-top:20px; font-size:10.5pt;">
-        <div style="font-weight:bold; text-decoration:underline;">Tembusan:</div>
+        <div style="text-decoration:underline;">Tembusan Yth :</div>
         <ol style="margin:4px 0 0 18px; padding:0;">
           ${pem.tembusan
             .filter((t) => t.trim())
@@ -421,9 +503,9 @@ function renderPemberitahuanBodyHtml(
           </td>
           <td style="width:38%; vertical-align:top;">
             <div>Kepada Yth.</div>
-            <div style="font-weight:bold;">${nl2br(kepada)}</div>
+            <div>${renderKepadaWordHtml(kepada)}</div>
             <div>di –</div>
-            <div style="padding-left:18px; font-weight:bold;">${escapeHtml(pem.diTempat || 'Tempat')}</div>
+            <div style="padding-left:18px;">${escapeHtml(pem.diTempat || 'Tempat')}</div>
           </td>
         </tr>
       </table>
@@ -437,7 +519,7 @@ function renderPemberitahuanBodyHtml(
           <td style="width:55%;"></td>
           <td>
             <div>${escapeHtml(school.kotaSurat)}, ${escapeHtml(formatIndonesianDate(pem.tanggalSurat))}</div>
-            <div>Kepala ${escapeHtml(school.namaSekolah)},</div>
+            <div>Kepala ${escapeHtml(kepalaSchoolName)},</div>
             <br/><br/><br/>
             <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
             <div>${escapeHtml(school.pangkatKepalaSekolah)}</div>
@@ -521,5 +603,9 @@ export function buildPlainTextLetter(
   }
 
   const pem = data as PemberitahuanData;
-  return `${header}Nomor: ${pem.nomorSurat}\nLampiran: ${pem.lampiran}\nHal: ${pem.hal}\n\nKepada Yth.\n${pem.kepadaYth}\ndi ${pem.diTempat}\n\n${pem.salamPembuka}\n\n${pem.paragrafPembuka}\n\n${pem.sertakanTabelDetail ? `Hari/Tanggal: ${pem.hariTanggal}\nWaktu: ${pem.waktu}\nTempat: ${pem.tempat}\nAgenda: ${pem.agendaAtauIsi}\n\n` : ''}${pem.paragrafIsi}\n\n${pem.paragrafPenutup}\n\n${school.kotaSurat}, ${formatIndonesianDate(pem.tanggalSurat)}\nKepala ${school.namaSekolah},\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`;
+  const kepalaSchoolName = resolvePemberitahuanSchoolName(
+    school.namaSekolah,
+    pem.tempat
+  );
+  return `${header}Nomor: ${pem.nomorSurat}\nLampiran: ${pem.lampiran}\nHal: ${pem.hal}\n\nKepada Yth.\n${pem.kepadaYth}\ndi ${pem.diTempat}\n\n${pem.salamPembuka}\n\n${pem.paragrafPembuka}\n\n${pem.sertakanTabelDetail ? `Hari/Tanggal: ${pem.hariTanggal}\nWaktu: ${pem.waktu}\nTempat: ${pem.tempat}\nAgenda: ${pem.agendaAtauIsi}\n\n` : ''}${pem.paragrafIsi}\n\n${pem.paragrafPenutup}\n\n${school.kotaSurat}, ${formatIndonesianDate(pem.tanggalSurat)}\nKepala ${kepalaSchoolName},\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`;
 }

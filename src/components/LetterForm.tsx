@@ -31,6 +31,7 @@ import {
 import {
   buildDefaultNomorSurat,
   exportBatchPemberitahuanToWordDoc,
+  resolvePemberitahuanSchoolName,
 } from '../utils/exportDoc';
 import {
   downloadStudentTemplateCsv,
@@ -210,6 +211,21 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     value: PemberitahuanData[K]
   ) => {
     const updated: PemberitahuanData = { ...pemberitahuan, [key]: value };
+    if (key === 'tempat') {
+      const nextSchool = resolvePemberitahuanSchoolName(
+        school.namaSekolah,
+        value as string
+      );
+      const prevSchool = resolvePemberitahuanSchoolName(
+        school.namaSekolah,
+        pemberitahuan.tempat
+      );
+      updated.tembusan = updated.tembusan.map((item) =>
+        item === 'Ketua Komite Sekolah' || item === `Ketua Komite ${prevSchool}`
+          ? `Ketua Komite ${nextSchool}`
+          : item
+      );
+    }
     const hasLegacyExamIsi =
       updated.presetId === 'pem-ujian' &&
       updated.paragrafIsi.includes(

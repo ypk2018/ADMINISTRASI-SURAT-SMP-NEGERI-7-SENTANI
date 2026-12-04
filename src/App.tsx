@@ -36,6 +36,8 @@ import {
   buildPlainTextLetter,
   exportBatchPemberitahuanToWordDoc,
   exportLetterToWordDoc,
+  formatSchoolTitleCase,
+  resolvePemberitahuanSchoolName,
 } from './utils/exportDoc';
 import { formatKepadaUjian } from './utils/studentImport';
 
@@ -73,6 +75,9 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
           const base = createInitialPemberitahuanData(school);
           if (!parsed.pemberitahuan) return base;
           const merged: PemberitahuanData = { ...base, ...parsed.pemberitahuan };
+          if (merged.tempat === `Aula ${school.namaSekolah}`) {
+            merged.tempat = `Aula ${formatSchoolTitleCase(school.namaSekolah)}`;
+          }
           if (merged.presetId === 'pem-ujian') {
             if (merged.kepadaYth.includes('Kelas VII, VIII, dan IX')) {
               const firstStudent = (merged.siswaPenerima || [])[
@@ -112,6 +117,26 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
               merged.paragrafPenutup = regenerated.paragrafPenutup;
               merged.isManualText = false;
             }
+          }
+          const resolvedSchool = resolvePemberitahuanSchoolName(
+            school.namaSekolah,
+            merged.tempat
+          );
+          merged.tembusan = merged.tembusan.map((item) =>
+            item === 'Ketua Komite Sekolah'
+              ? `Ketua Komite ${resolvedSchool}`
+              : item
+          );
+          if (!merged.isManualText) {
+            const refreshed = generatePemberitahuanNarrative(merged, school);
+            merged.paragrafPembuka = refreshed.paragrafPembuka;
+          } else if (
+            school.namaSekolah === school.namaSekolah.toUpperCase() &&
+            merged.paragrafPembuka.includes(school.namaSekolah)
+          ) {
+            merged.paragrafPembuka = merged.paragrafPembuka
+              .split(school.namaSekolah)
+              .join(resolvedSchool);
           }
           return merged;
         })(),

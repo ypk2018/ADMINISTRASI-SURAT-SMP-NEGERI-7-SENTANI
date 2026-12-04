@@ -7,7 +7,12 @@ import {
   SKPresetId,
   SchoolConfig,
 } from '../types/letter';
-import { buildDefaultNomorSurat, formatIndonesianDate } from '../utils/exportDoc';
+import {
+  buildDefaultNomorSurat,
+  formatIndonesianDate,
+  formatSchoolTitleCase,
+  resolvePemberitahuanSchoolName,
+} from '../utils/exportDoc';
 
 export const DEFAULT_TODAY = new Date().toISOString().slice(0, 10);
 
@@ -392,7 +397,7 @@ export function generatePemberitahuanNarrative(
   >,
   school: SchoolConfig
 ): Pick<PemberitahuanData, 'hal' | 'paragrafPembuka' | 'paragrafIsi' | 'paragrafPenutup'> {
-  const sekolah = school.namaSekolah;
+  const sekolah = resolvePemberitahuanSchoolName(school.namaSekolah, input.tempat);
   const agenda = input.agendaAtauIsi || 'kegiatan sekolah';
   const tambahan = input.himbauanTambahan?.trim();
 
@@ -555,7 +560,7 @@ export function createInitialPemberitahuanData(
     hal: '',
     hariTanggal: 'Sabtu, 5 Desember 2026',
     waktu: '09.00 WIT s.d. Selesai',
-    tempat: `Aula ${school.namaSekolah}`,
+    tempat: `Aula ${formatSchoolTitleCase(school.namaSekolah)}`,
     agendaAtauIsi: 'Persiapan Penilaian Akhir Semester Ganjil dan Program Sekolah Tahun Ajaran 2026/2027',
     himbauanTambahan: 'Diharapkan orang tua/wali hadir tepat waktu tanpa diwakilkan.',
   };
@@ -570,7 +575,7 @@ export function createInitialPemberitahuanData(
     salamPembuka: 'Dengan hormat,',
     ...narrative,
     sertakanTabelDetail: true,
-    tembusan: ['Ketua Komite Sekolah', 'Arsip'],
+    tembusan: [`Ketua Komite ${formatSchoolTitleCase(school.namaSekolah)}`, 'Arsip'],
     siswaPenerima: [],
     selectedSiswaIndex: 0,
     isManualText: false,
