@@ -220,32 +220,40 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
   // Paper dimensions: A4 = 210x297mm, F4 = 215x330mm
   const minHeightClass = paperSize === 'F4' ? 'min-h-[1247px]' : 'min-h-[1122px]';
   const siswaList = pemberitahuan.siswaPenerima || [];
-  const isBatchPemberitahuan =
+  const selectedSiswaIndex = pemberitahuan.selectedSiswaIndex || 0;
+  const activeStudentIndex = Math.min(
+    selectedSiswaIndex,
+    Math.max(0, siswaList.length - 1)
+  );
+  const hasBatchStudents =
     type === 'pemberitahuan' &&
     pemberitahuan.presetId === 'pem-ujian' &&
-    previewMode === 'all' &&
     siswaList.length > 0;
 
   return (
     <div className="print-only-container flex flex-col items-center gap-6">
-      {isBatchPemberitahuan ? (
-        siswaList.map((student, idx) => (
-          <article
-            key={student.id}
-            className={`print-paper ${idx > 0 ? 'print-page-break ' : ''}font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11.5pt] leading-[1.45]`}
-          >
-            <KopSuratBlock school={school} />
-            <PemberitahuanContent
-              school={school}
-              pemberitahuan={pemberitahuan}
-              overrideKepada={formatKepadaUjian(student.nama, student.kelas)}
-            />
-          </article>
-        ))
+      {hasBatchStudents ? (
+        siswaList.map((student, idx) => {
+          const isVisibleOnScreen =
+            previewMode === 'all' || idx === activeStudentIndex;
+          return (
+            <article
+              key={student.id}
+              className={`print-paper ${isVisibleOnScreen ? 'block' : 'hidden print:block'} font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11.5pt] leading-[1.45]`}
+            >
+              <KopSuratBlock school={school} />
+              <PemberitahuanContent
+                school={school}
+                pemberitahuan={pemberitahuan}
+                overrideKepada={formatKepadaUjian(student.nama, student.kelas)}
+              />
+            </article>
+          );
+        })
       ) : (
       /* Halaman 1 (Utama) */
       <article
-        className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11.5pt] leading-[1.45]`}
+        className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11.5pt] leading-[1.45]`}
       >
         <KopSuratBlock school={school} />
 
@@ -530,7 +538,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       {/* Halaman 2: Lampiran SK (Opsional) */}
       {type === 'sk' && sk.sertakanLampiran && sk.barisLampiran.length > 0 && (
         <article
-          className={`print-paper print-page-break font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11pt] leading-[1.42]`}
+          className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11pt] leading-[1.42]`}
         >
           <div className="flex justify-end mb-5 text-[10.5pt] leading-snug">
             <table className="w-[440px] border-collapse">

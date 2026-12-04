@@ -424,7 +424,7 @@ export function exportLetterToWordDoc(
         <meta charset="utf-8" />
         <title>Dokumen Resmi ${escapeHtml(school.namaSekolah)}</title>
         <style>
-          @page { size: A4; margin: 2cm 2cm 2cm 2.2cm; }
+          @page { size: A4; margin: 1.8cm 2cm 1.6cm 2cm; }
           body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
         </style>
       </head>
@@ -559,7 +559,7 @@ export function exportBatchPemberitahuanToWordDoc(
         <meta charset="utf-8" />
         <title>Surat Pemberitahuan Siswa ${escapeHtml(school.namaSekolah)}</title>
         <style>
-          @page { size: A4; margin: 1.5cm 2cm 1.5cm 2cm; }
+          @page { size: A4; margin: 1.8cm 2cm 1.6cm 2cm; }
           body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
         </style>
       </head>

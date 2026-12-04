@@ -47,7 +47,7 @@
 @media print {
   @page {
     size: portrait;
-    margin: 1.5cm 2cm 1.5cm 2cm;
+    margin: 1.8cm 2cm 1.6cm 2cm;
   }
 
   html, body, #root {
@@ -99,6 +99,7 @@
   }
 
   .print-paper {
+    display: block !important;
     width: 100% !important;
     min-height: auto !important;
     padding: 0 !important;
@@ -114,11 +115,6 @@
   .print-paper:last-child {
     page-break-after: avoid;
     break-after: avoid;
-  }
-
-  .print-page-break {
-    page-break-before: always;
-    break-before: page;
   }
 
   table {

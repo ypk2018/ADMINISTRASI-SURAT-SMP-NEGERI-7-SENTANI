@@ -449,7 +449,11 @@ export default function App() {
             className="inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white bg-slate-900 rounded-lg hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Cetak / PDF</span>
+            <span>
+              {hasBatchStudents
+                ? `Cetak (${siswaList.length} Surat)`
+                : 'Cetak / PDF'}
+            </span>
           </button>
         </div>
       </header>
