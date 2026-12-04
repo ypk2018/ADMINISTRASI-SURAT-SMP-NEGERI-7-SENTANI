@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import {
   BookmarkCheck,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Copy,
   FileDown,
   Printer,
@@ -31,8 +33,10 @@ import {
 import {
   buildDefaultNomorSurat,
   buildPlainTextLetter,
+  exportBatchPemberitahuanToWordDoc,
   exportLetterToWordDoc,
 } from './utils/exportDoc';
+import { formatKepadaUjian } from './utils/studentImport';
 
 type NavTab = 'editor' | 'archive' | 'settings' | 'guide';
 
@@ -64,9 +68,23 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
         keterangan: parsed.keterangan
           ? { ...createInitialKeteranganData(school), ...parsed.keterangan }
           : createInitialKeteranganData(school),
-        pemberitahuan: parsed.pemberitahuan
-          ? { ...createInitialPemberitahuanData(school), ...parsed.pemberitahuan }
-          : createInitialPemberitahuanData(school),
+        pemberitahuan: (() => {
+          const base = createInitialPemberitahuanData(school);
+          if (!parsed.pemberitahuan) return base;
+          const merged: PemberitahuanData = { ...base, ...parsed.pemberitahuan };
+          if (
+            merged.presetId === 'pem-ujian' &&
+            merged.kepadaYth.includes('Kelas VII, VIII, dan IX')
+          ) {
+            const firstStudent = (merged.siswaPenerima || [])[
+              merged.selectedSiswaIndex || 0
+            ];
+            merged.kepadaYth = firstStudent
+              ? formatKepadaUjian(firstStudent.nama, firstStudent.kelas)
+              : formatKepadaUjian();
+          }
+          return merged;
+        })(),
       };
     }
   } catch {
@@ -100,6 +118,7 @@ export default function App() {
   const [archive, setArchive] = useState<SavedLetter[]>(() => loadArchive());
   const [activeTab, setActiveTab] = useState<NavTab>('editor');
   const [zoom, setZoom] = useState<number>(0.8);
+  const [previewMode, setPreviewMode] = useState<'single' | 'all'>('single');
   const [feedback, setFeedback] = useState<string>('');
 
   useEffect(() => {
@@ -140,6 +159,32 @@ export default function App() {
         ? draft.keterangan
         : draft.pemberitahuan;
 
+  const siswaList = draft.pemberitahuan.siswaPenerima || [];
+  const hasBatchStudents =
+    draft.activeType === 'pemberitahuan' &&
+    draft.pemberitahuan.presetId === 'pem-ujian' &&
+    siswaList.length > 0;
+  const effectivePreviewMode: 'single' | 'all' =
+    hasBatchStudents && previewMode === 'all' ? 'all' : 'single';
+  const activeStudentIndex = Math.min(
+    draft.pemberitahuan.selectedSiswaIndex || 0,
+    Math.max(0, siswaList.length - 1)
+  );
+
+  const handleSelectStudentIndex = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(siswaList.length - 1, nextIdx));
+    const student = siswaList[clamped];
+    if (!student) return;
+    setDraft((prev) => ({
+      ...prev,
+      pemberitahuan: {
+        ...prev.pemberitahuan,
+        selectedSiswaIndex: clamped,
+        kepadaYth: formatKepadaUjian(student.nama, student.kelas),
+      },
+    }));
+  };
+
   const handlePrint = () => {
     if (activeTab !== 'editor') {
       setActiveTab('editor');
@@ -149,7 +194,20 @@ export default function App() {
     }
   };
 
+  const handlePrintAllStudents = () => {
+    setPreviewMode('all');
+    if (activeTab !== 'editor') {
+      setActiveTab('editor');
+    }
+    window.setTimeout(() => window.print(), 120);
+  };
+
   const handleDownloadWord = () => {
+    if (effectivePreviewMode === 'all' && hasBatchStudents) {
+      exportBatchPemberitahuanToWordDoc(school, draft.pemberitahuan, siswaList);
+      showToast(`File Word (${siswaList.length} siswa) berhasil diunduh`);
+      return;
+    }
     exportLetterToWordDoc(draft.activeType, school, activeData);
     showToast('File Word (.doc) berhasil diunduh');
   };
@@ -280,7 +338,9 @@ export default function App() {
     draft.sk.sertakanLampiran &&
     draft.sk.barisLampiran.length > 0
       ? 2
-      : 1;
+      : effectivePreviewMode === 'all' && hasBatchStudents
+        ? siswaList.length
+        : 1;
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
@@ -387,6 +447,7 @@ export default function App() {
                   setDraft((prev) => ({ ...prev, pemberitahuan: next }))
                 }
                 nextSequence={archive.length + 1}
+                onPrintAllStudents={handlePrintAllStudents}
               />
             </section>
 
@@ -443,6 +504,65 @@ export default function App() {
                   <span className="text-xs text-slate-500 tabular-nums hidden md:inline">
                     {pageCount} halaman
                   </span>
+
+                  {hasBatchStudents && (
+                    <div className="flex items-center gap-1.5">
+                      <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewMode('single')}
+                          className={`px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                            effectivePreviewMode === 'single'
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          1 Siswa
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setPreviewMode('all')}
+                          className={`px-2 py-1 text-xs font-medium rounded transition-colors tabular-nums whitespace-nowrap shrink-0 ${
+                            effectivePreviewMode === 'all'
+                              ? 'bg-white text-slate-900 shadow-xs'
+                              : 'text-slate-600 hover:text-slate-900'
+                          }`}
+                        >
+                          Semua ({siswaList.length})
+                        </button>
+                      </div>
+
+                      {effectivePreviewMode === 'single' && (
+                        <div className="flex items-center gap-1 bg-slate-100 rounded-md border border-slate-200 px-1 py-0.5">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelectStudentIndex(activeStudentIndex - 1)
+                            }
+                            disabled={activeStudentIndex <= 0}
+                            aria-label="Siswa sebelumnya"
+                            className="p-0.5 text-slate-600 hover:text-slate-900 disabled:opacity-40"
+                          >
+                            <ChevronLeft className="w-3.5 h-3.5" />
+                          </button>
+                          <span className="text-[11px] font-medium text-slate-700 tabular-nums px-1 whitespace-nowrap">
+                            {activeStudentIndex + 1}/{siswaList.length}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleSelectStudentIndex(activeStudentIndex + 1)
+                            }
+                            disabled={activeStudentIndex >= siswaList.length - 1}
+                            aria-label="Siswa berikutnya"
+                            className="p-0.5 text-slate-600 hover:text-slate-900 disabled:opacity-40"
+                          >
+                            <ChevronRight className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex items-center gap-2 flex-wrap">
@@ -502,6 +622,7 @@ export default function App() {
                       sk={draft.sk}
                       keterangan={draft.keterangan}
                       pemberitahuan={draft.pemberitahuan}
+                      previewMode={effectivePreviewMode}
                     />
                   </div>
                 </div>

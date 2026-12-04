@@ -2,9 +2,13 @@ import React, { useState } from 'react';
 import {
   ChevronDown,
   ChevronUp,
+  Download,
+  FileDown,
   Plus,
+  Printer,
   RotateCcw,
   Trash2,
+  Upload,
 } from 'lucide-react';
 import {
   KETERANGAN_PRESETS,
@@ -24,7 +28,16 @@ import {
   SKPresetId,
   SchoolConfig,
 } from '../types/letter';
-import { buildDefaultNomorSurat } from '../utils/exportDoc';
+import {
+  buildDefaultNomorSurat,
+  exportBatchPemberitahuanToWordDoc,
+} from '../utils/exportDoc';
+import {
+  downloadStudentTemplateCsv,
+  downloadStudentTemplateXlsx,
+  formatKepadaUjian,
+  parseStudentFile,
+} from '../utils/studentImport';
 
 interface LetterFormProps {
   activeType: LetterType;
@@ -37,6 +50,7 @@ interface LetterFormProps {
   pemberitahuan: PemberitahuanData;
   onChangePemberitahuan: (next: PemberitahuanData) => void;
   nextSequence: number;
+  onPrintAllStudents?: () => void;
 }
 
 const inputClass =
@@ -55,8 +69,13 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   pemberitahuan,
   onChangePemberitahuan,
   nextSequence,
+  onPrintAllStudents,
 }) => {
   const [showNarrativeEditor, setShowNarrativeEditor] = useState(false);
+  const [studentUploadError, setStudentUploadError] = useState('');
+  const [studentSearch, setStudentSearch] = useState('');
+  const [manualNama, setManualNama] = useState('');
+  const [manualKelas, setManualKelas] = useState('');
 
   // === SK Handlers ===
   const updateSKField = <K extends keyof SKData>(
@@ -219,10 +238,19 @@ export const LetterForm: React.FC<LetterFormProps> = ({
               ? 'Pembinaan Kedisiplinan dan Kehadiran Peserta Didik'
               : 'Informasi Kedinasan Sekolah';
 
+    const existingStudents = pemberitahuan.siswaPenerima || [];
+    const selectedStudent =
+      existingStudents[pemberitahuan.selectedSiswaIndex || 0] ||
+      existingStudents[0];
+
     const defaultKepada =
-      presetId === 'pem-panggilan'
-        ? 'Bapak/Ibu Orang Tua/Wali dari Ananda [Nama Siswa]\nKelas VIII B'
-        : `Bapak/Ibu Orang Tua/Wali Peserta Didik\nKelas VII, VIII, dan IX ${school.namaSekolah}`;
+      presetId === 'pem-ujian'
+        ? selectedStudent
+          ? formatKepadaUjian(selectedStudent.nama, selectedStudent.kelas)
+          : formatKepadaUjian()
+        : presetId === 'pem-panggilan'
+          ? 'Bapak/Ibu Orang Tua/Wali dari Ananda [Nama Siswa]\nKelas VIII B'
+          : `Bapak/Ibu Orang Tua/Wali Peserta Didik\nKelas VII, VIII, dan IX ${school.namaSekolah}`;
 
     const draft: PemberitahuanData = {
       ...pemberitahuan,
@@ -237,6 +265,98 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     onChangePemberitahuan({
       ...draft,
       ...narrative,
+    });
+  };
+
+  const siswaList = pemberitahuan.siswaPenerima || [];
+  const activeStudentIndex = Math.min(
+    pemberitahuan.selectedSiswaIndex || 0,
+    Math.max(0, siswaList.length - 1)
+  );
+
+  const handleSelectStudent = (index: number) => {
+    const student = siswaList[index];
+    if (!student) return;
+    onChangePemberitahuan({
+      ...pemberitahuan,
+      selectedSiswaIndex: index,
+      kepadaYth: formatKepadaUjian(student.nama, student.kelas),
+    });
+  };
+
+  const handleStudentFileUpload = async (
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setStudentUploadError('');
+    try {
+      const parsed = await parseStudentFile(file);
+      const first = parsed[0];
+      onChangePemberitahuan({
+        ...pemberitahuan,
+        siswaPenerima: parsed,
+        selectedSiswaIndex: 0,
+        kepadaYth: formatKepadaUjian(first.nama, first.kelas),
+      });
+    } catch (err) {
+      setStudentUploadError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal membaca berkas data siswa.'
+      );
+    }
+  };
+
+  const handleAddManualStudent = () => {
+    const nama = manualNama.trim();
+    const kelas = manualKelas.trim();
+    if (!nama) return;
+
+    const nextList = [
+      ...siswaList,
+      {
+        id: `siswa-manual-${Date.now()}`,
+        nama,
+        kelas,
+      },
+    ];
+    const nextIdx = nextList.length - 1;
+    onChangePemberitahuan({
+      ...pemberitahuan,
+      siswaPenerima: nextList,
+      selectedSiswaIndex: nextIdx,
+      kepadaYth: formatKepadaUjian(nama, kelas),
+    });
+    setManualNama('');
+    setManualKelas('');
+    setStudentUploadError('');
+  };
+
+  const handleDeleteStudent = (idxToDelete: number) => {
+    const nextList = siswaList.filter((_, idx) => idx !== idxToDelete);
+    const nextIdx = Math.min(activeStudentIndex, Math.max(0, nextList.length - 1));
+    const nextStudent = nextList[nextIdx];
+    onChangePemberitahuan({
+      ...pemberitahuan,
+      siswaPenerima: nextList,
+      selectedSiswaIndex: nextIdx,
+      kepadaYth: nextStudent
+        ? formatKepadaUjian(nextStudent.nama, nextStudent.kelas)
+        : formatKepadaUjian(),
+    });
+  };
+
+  const handleClearStudents = () => {
+    setStudentSearch('');
+    setStudentUploadError('');
+    onChangePemberitahuan({
+      ...pemberitahuan,
+      siswaPenerima: [],
+      selectedSiswaIndex: 0,
+      kepadaYth: formatKepadaUjian(),
     });
   };
 
@@ -1399,6 +1519,210 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                 />
               </div>
             </div>
+
+            {pemberitahuan.presetId === 'pem-ujian' && (
+              <div className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-semibold text-slate-900">
+                      Data Siswa Penerima (Jadwal Ujian / Pembagian Rapor)
+                    </h4>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Unduh template lalu unggah daftar siswa (.xlsx / .csv) untuk mengisi tujuan &ldquo;a.n. Nama Siswa, Kelas&rdquo; secara otomatis.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={downloadStudentTemplateXlsx}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Unduh Template (.xlsx)</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={downloadStudentTemplateCsv}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>Template (.csv)</span>
+                  </button>
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0">
+                    <Upload className="w-3.5 h-3.5" />
+                    <span>Upload Data Siswa</span>
+                    <input
+                      type="file"
+                      accept=".xlsx,.xls,.csv"
+                      onChange={handleStudentFileUpload}
+                      className="hidden"
+                    />
+                  </label>
+                </div>
+
+                {studentUploadError && (
+                  <p className="text-xs font-medium text-red-600">
+                    {studentUploadError}
+                  </p>
+                )}
+
+                {/* Tambah 1 Siswa Manual */}
+                <div className="pt-2 border-t border-slate-200/80">
+                  <div className="text-[11px] font-medium text-slate-600 mb-1.5">
+                    Atau tambah langsung 1 siswa:
+                  </div>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={manualNama}
+                      onChange={(e) => setManualNama(e.target.value)}
+                      placeholder="Nama lengkap siswa"
+                      className={inputClass}
+                    />
+                    <input
+                      type="text"
+                      value={manualKelas}
+                      onChange={(e) => setManualKelas(e.target.value)}
+                      placeholder="Kelas (mis. VIII A)"
+                      className={`${inputClass} sm:w-36 shrink-0`}
+                    />
+                    <button
+                      type="button"
+                      onClick={handleAddManualStudent}
+                      disabled={!manualNama.trim()}
+                      className="inline-flex items-center justify-center gap-1 px-3 py-2 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors whitespace-nowrap shrink-0"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                      <span>Tambah</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Daftar Siswa Dimuat */}
+                {siswaList.length > 0 && (
+                  <div className="pt-2 border-t border-slate-200/80 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-xs font-semibold text-slate-900 tabular-nums">
+                        {siswaList.length} siswa siap dicetak
+                      </span>
+                      <div className="flex items-center gap-2">
+                        {siswaList.length > 5 && (
+                          <input
+                            type="search"
+                            value={studentSearch}
+                            onChange={(e) => setStudentSearch(e.target.value)}
+                            placeholder="Cari nama/kelas..."
+                            className="w-40 rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none"
+                          />
+                        )}
+                        <button
+                          type="button"
+                          onClick={handleClearStudents}
+                          className="text-xs text-red-600 hover:text-red-700 underline whitespace-nowrap shrink-0"
+                        >
+                          Kosongkan
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="max-h-48 overflow-y-auto rounded-md border border-slate-200 bg-white">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="bg-slate-50 border-b border-slate-200 sticky top-0">
+                          <tr className="text-slate-600">
+                            <th className="py-1.5 px-2.5 w-10 text-center">No</th>
+                            <th className="py-1.5 px-2.5">Nama Siswa</th>
+                            <th className="py-1.5 px-2.5 w-24">Kelas</th>
+                            <th className="py-1.5 px-2 w-10 text-right" />
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {siswaList
+                            .map((student, idx) => ({ student, idx }))
+                            .filter(({ student }) => {
+                              const q = studentSearch.trim().toLowerCase();
+                              if (!q) return true;
+                              return (
+                                student.nama.toLowerCase().includes(q) ||
+                                student.kelas.toLowerCase().includes(q)
+                              );
+                            })
+                            .map(({ student, idx }) => {
+                              const isSelected = idx === activeStudentIndex;
+                              return (
+                                <tr
+                                  key={student.id}
+                                  onClick={() => handleSelectStudent(idx)}
+                                  className={`cursor-pointer transition-colors ${
+                                    isSelected
+                                      ? 'bg-slate-900 text-white'
+                                      : 'hover:bg-slate-50 text-slate-800'
+                                  }`}
+                                >
+                                  <td className="py-1.5 px-2.5 text-center tabular-nums">
+                                    {idx + 1}
+                                  </td>
+                                  <td className="py-1.5 px-2.5 font-medium">
+                                    {student.nama}
+                                  </td>
+                                  <td className="py-1.5 px-2.5">
+                                    {student.kelas || '-'}
+                                  </td>
+                                  <td className="py-1.5 px-2 text-right">
+                                    <button
+                                      type="button"
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleDeleteStudent(idx);
+                                      }}
+                                      aria-label={`Hapus ${student.nama}`}
+                                      className={`p-1 rounded transition-colors ${
+                                        isSelected
+                                          ? 'text-slate-200 hover:text-white'
+                                          : 'text-slate-400 hover:text-red-600'
+                                      }`}
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      {onPrintAllStudents && (
+                        <button
+                          type="button"
+                          onClick={onPrintAllStudents}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-colors whitespace-nowrap shrink-0"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>Cetak Semua ({siswaList.length} Surat)</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          exportBatchPemberitahuanToWordDoc(
+                            school,
+                            pemberitahuan,
+                            siswaList
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        <span>Unduh Word Semua ({siswaList.length})</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="sm:col-span-2">

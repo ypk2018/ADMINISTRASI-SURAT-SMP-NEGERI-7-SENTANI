@@ -554,6 +554,8 @@ export function createInitialPemberitahuanData(
     ...narrative,
     sertakanTabelDetail: true,
     tembusan: ['Ketua Komite Sekolah', 'Arsip'],
+    siswaPenerima: [],
+    selectedSiswaIndex: 0,
     isManualText: false,
   };
 }

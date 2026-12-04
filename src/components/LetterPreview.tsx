@@ -8,6 +8,7 @@ import {
   SchoolConfig,
 } from '../types/letter';
 import { formatIndonesianDate, parseLampiranItems } from '../utils/exportDoc';
+import { formatKepadaUjian } from '../utils/studentImport';
 import { KopSuratLogo } from './KopSuratLogo';
 
 interface LetterPreviewProps {
@@ -17,6 +18,7 @@ interface LetterPreviewProps {
   sk: SKData;
   keterangan: KeteranganData;
   pemberitahuan: PemberitahuanData;
+  previewMode?: 'single' | 'all';
 }
 
 const KopSuratBlock: React.FC<{ school: SchoolConfig }> = ({ school }) => (
@@ -59,6 +61,126 @@ const KopSuratBlock: React.FC<{ school: SchoolConfig }> = ({ school }) => (
   </div>
 );
 
+const PemberitahuanContent: React.FC<{
+  school: SchoolConfig;
+  pemberitahuan: PemberitahuanData;
+  overrideKepada?: string;
+}> = ({ school, pemberitahuan, overrideKepada }) => {
+  const kepada = overrideKepada ?? pemberitahuan.kepadaYth;
+  return (
+    <div>
+      <div className="flex justify-between items-start gap-6 mb-5 text-[11.2pt]">
+        <table className="w-[58%] border-collapse">
+          <tbody>
+            <tr>
+              <td className="w-[82px] py-0.5 align-top">Nomor</td>
+              <td className="w-[14px] py-0.5 align-top">:</td>
+              <td className="py-0.5">{pemberitahuan.nomorSurat}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 align-top">Lampiran</td>
+              <td className="py-0.5 align-top">:</td>
+              <td className="py-0.5">{pemberitahuan.lampiran || '-'}</td>
+            </tr>
+            <tr>
+              <td className="py-0.5 align-top">Hal</td>
+              <td className="py-0.5 align-top">:</td>
+              <td className="py-0.5 font-bold">{pemberitahuan.hal}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div className="w-[40%] leading-snug">
+          <div>Kepada Yth.</div>
+          <div className="font-bold whitespace-pre-line">{kepada}</div>
+          <div>di –</div>
+          <div className="pl-5 font-bold">
+            {pemberitahuan.diTempat || 'Tempat'}
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-3">{pemberitahuan.salamPembuka || 'Dengan hormat,'}</div>
+
+      <p className="text-justify indent-8 mb-3 whitespace-pre-line">
+        {pemberitahuan.paragrafPembuka}
+      </p>
+
+      {pemberitahuan.sertakanTabelDetail && (
+        <table className="w-full ml-8 mb-3.5 border-collapse text-[11.2pt]">
+          <tbody>
+            {pemberitahuan.hariTanggal && (
+              <tr>
+                <td className="w-[155px] py-0.5 align-top">Hari / Tanggal</td>
+                <td className="w-[14px] py-0.5 align-top">:</td>
+                <td className="py-0.5 font-bold">{pemberitahuan.hariTanggal}</td>
+              </tr>
+            )}
+            {pemberitahuan.waktu && (
+              <tr>
+                <td className="py-0.5 align-top">Waktu</td>
+                <td className="py-0.5 align-top">:</td>
+                <td className="py-0.5">{pemberitahuan.waktu}</td>
+              </tr>
+            )}
+            {pemberitahuan.tempat && (
+              <tr>
+                <td className="py-0.5 align-top">Tempat</td>
+                <td className="py-0.5 align-top">:</td>
+                <td className="py-0.5">{pemberitahuan.tempat}</td>
+              </tr>
+            )}
+            {pemberitahuan.agendaAtauIsi && (
+              <tr>
+                <td className="py-0.5 align-top">Agenda / Keperluan</td>
+                <td className="py-0.5 align-top">:</td>
+                <td className="py-0.5 pr-8">{pemberitahuan.agendaAtauIsi}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      )}
+
+      <p className="text-justify indent-8 mb-3 whitespace-pre-line">
+        {pemberitahuan.paragrafIsi}
+      </p>
+
+      <p className="text-justify indent-8 mb-8 whitespace-pre-line">
+        {pemberitahuan.paragrafPenutup}
+      </p>
+
+      {/* Tanda Tangan */}
+      <div className="mt-8 flex justify-end">
+        <div className="w-[280px] text-[11.2pt] leading-snug">
+          <div>
+            {school.kotaSurat}, {formatIndonesianDate(pemberitahuan.tanggalSurat)}
+          </div>
+          <div>Kepala {school.namaSekolah},</div>
+          <div className="h-[72px]" />
+          <div className="font-bold underline">{school.namaKepalaSekolah}</div>
+          {school.pangkatKepalaSekolah && (
+            <div>{school.pangkatKepalaSekolah}</div>
+          )}
+          <div>NIP. {school.nipKepalaSekolah}</div>
+        </div>
+      </div>
+
+      {pemberitahuan.tembusan.filter((t) => t.trim()).length > 0 && (
+        <div className="mt-6 text-[10pt] leading-snug">
+          <div className="font-bold underline">Tembusan:</div>
+          <ol className="list-decimal ml-5 mt-1 space-y-0.5">
+            {pemberitahuan.tembusan
+              .filter((t) => t.trim())
+              .map((item, idx) => (
+                <li key={`pem-tembusan-${idx}`}>{item}</li>
+              ))}
+          </ol>
+        </div>
+      )}
+    </div>
+  );
+};
+
 export const LetterPreview: React.FC<LetterPreviewProps> = ({
   type,
   paperSize,
@@ -66,13 +188,35 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
   sk,
   keterangan,
   pemberitahuan,
+  previewMode = 'single',
 }) => {
   // Paper dimensions: A4 = 210x297mm, F4 = 215x330mm
   const minHeightClass = paperSize === 'F4' ? 'min-h-[1247px]' : 'min-h-[1122px]';
+  const siswaList = pemberitahuan.siswaPenerima || [];
+  const isBatchPemberitahuan =
+    type === 'pemberitahuan' &&
+    pemberitahuan.presetId === 'pem-ujian' &&
+    previewMode === 'all' &&
+    siswaList.length > 0;
 
   return (
     <div className="print-only-container flex flex-col items-center gap-6">
-      {/* Halaman 1 (Utama) */}
+      {isBatchPemberitahuan ? (
+        siswaList.map((student, idx) => (
+          <article
+            key={student.id}
+            className={`print-paper ${idx > 0 ? 'print-page-break ' : ''}font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] shadow-[0_2px_16px_rgba(15,23,42,0.08)] text-[11.5pt] leading-[1.45]`}
+          >
+            <KopSuratBlock school={school} />
+            <PemberitahuanContent
+              school={school}
+              pemberitahuan={pemberitahuan}
+              overrideKepada={formatKepadaUjian(student.nama, student.kelas)}
+            />
+          </article>
+        ))
+      ) : (
+      /* Halaman 1 (Utama) */
       <article
         className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] shadow-[0_2px_16px_rgba(15,23,42,0.08)] text-[11.5pt] leading-[1.45]`}
       >
@@ -348,120 +492,13 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
 
         {/* === SURAT PEMBERITAHUAN === */}
         {type === 'pemberitahuan' && (
-          <div>
-            <div className="flex justify-between items-start gap-6 mb-5 text-[11.2pt]">
-              <table className="w-[58%] border-collapse">
-                <tbody>
-                  <tr>
-                    <td className="w-[82px] py-0.5 align-top">Nomor</td>
-                    <td className="w-[14px] py-0.5 align-top">:</td>
-                    <td className="py-0.5">{pemberitahuan.nomorSurat}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 align-top">Lampiran</td>
-                    <td className="py-0.5 align-top">:</td>
-                    <td className="py-0.5">{pemberitahuan.lampiran || '-'}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-0.5 align-top">Hal</td>
-                    <td className="py-0.5 align-top">:</td>
-                    <td className="py-0.5 font-bold">{pemberitahuan.hal}</td>
-                  </tr>
-                </tbody>
-              </table>
-
-              <div className="w-[40%] leading-snug">
-                <div>Kepada Yth.</div>
-                <div className="font-bold whitespace-pre-line">
-                  {pemberitahuan.kepadaYth}
-                </div>
-                <div>di –</div>
-                <div className="pl-5 font-bold">
-                  {pemberitahuan.diTempat || 'Tempat'}
-                </div>
-              </div>
-            </div>
-
-            <div className="mb-3">{pemberitahuan.salamPembuka || 'Dengan hormat,'}</div>
-
-            <p className="text-justify indent-8 mb-3 whitespace-pre-line">
-              {pemberitahuan.paragrafPembuka}
-            </p>
-
-            {pemberitahuan.sertakanTabelDetail && (
-              <table className="w-full ml-8 mb-3.5 border-collapse text-[11.2pt]">
-                <tbody>
-                  {pemberitahuan.hariTanggal && (
-                    <tr>
-                      <td className="w-[155px] py-0.5 align-top">Hari / Tanggal</td>
-                      <td className="w-[14px] py-0.5 align-top">:</td>
-                      <td className="py-0.5 font-bold">{pemberitahuan.hariTanggal}</td>
-                    </tr>
-                  )}
-                  {pemberitahuan.waktu && (
-                    <tr>
-                      <td className="py-0.5 align-top">Waktu</td>
-                      <td className="py-0.5 align-top">:</td>
-                      <td className="py-0.5">{pemberitahuan.waktu}</td>
-                    </tr>
-                  )}
-                  {pemberitahuan.tempat && (
-                    <tr>
-                      <td className="py-0.5 align-top">Tempat</td>
-                      <td className="py-0.5 align-top">:</td>
-                      <td className="py-0.5">{pemberitahuan.tempat}</td>
-                    </tr>
-                  )}
-                  {pemberitahuan.agendaAtauIsi && (
-                    <tr>
-                      <td className="py-0.5 align-top">Agenda / Keperluan</td>
-                      <td className="py-0.5 align-top">:</td>
-                      <td className="py-0.5 pr-8">{pemberitahuan.agendaAtauIsi}</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            )}
-
-            <p className="text-justify indent-8 mb-3 whitespace-pre-line">
-              {pemberitahuan.paragrafIsi}
-            </p>
-
-            <p className="text-justify indent-8 mb-8 whitespace-pre-line">
-              {pemberitahuan.paragrafPenutup}
-            </p>
-
-            {/* Tanda Tangan */}
-            <div className="mt-8 flex justify-end">
-              <div className="w-[280px] text-[11.2pt] leading-snug">
-                <div>
-                  {school.kotaSurat}, {formatIndonesianDate(pemberitahuan.tanggalSurat)}
-                </div>
-                <div>Kepala {school.namaSekolah},</div>
-                <div className="h-[72px]" />
-                <div className="font-bold underline">{school.namaKepalaSekolah}</div>
-                {school.pangkatKepalaSekolah && (
-                  <div>{school.pangkatKepalaSekolah}</div>
-                )}
-                <div>NIP. {school.nipKepalaSekolah}</div>
-              </div>
-            </div>
-
-            {pemberitahuan.tembusan.filter((t) => t.trim()).length > 0 && (
-              <div className="mt-6 text-[10pt] leading-snug">
-                <div className="font-bold underline">Tembusan:</div>
-                <ol className="list-decimal ml-5 mt-1 space-y-0.5">
-                  {pemberitahuan.tembusan
-                    .filter((t) => t.trim())
-                    .map((item, idx) => (
-                      <li key={`pem-tembusan-${idx}`}>{item}</li>
-                    ))}
-                </ol>
-              </div>
-            )}
-          </div>
+          <PemberitahuanContent
+            school={school}
+            pemberitahuan={pemberitahuan}
+          />
         )}
       </article>
+      )}
 
       {/* Halaman 2: Lampiran SK (Opsional) */}
       {type === 'sk' && sk.sertakanLampiran && sk.barisLampiran.length > 0 && (

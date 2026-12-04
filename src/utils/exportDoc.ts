@@ -2,9 +2,11 @@ import {
   KeteranganData,
   LetterType,
   PemberitahuanData,
+  PemberitahuanStudent,
   SKData,
   SchoolConfig,
 } from '../types/letter';
+import { formatKepadaUjian } from './studentImport';
 
 const BULAN_ID = [
   'Januari',
@@ -348,19 +350,53 @@ export function exportLetterToWordDoc(
   } else {
     const pem = data as PemberitahuanData;
     fileName = `Surat_Pemberitahuan_${pem.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}.doc`;
-    const detailTable = pem.sertakanTabelDetail
-      ? `
+    bodyHtml = renderPemberitahuanBodyHtml(school, pem);
+  }
+
+  const fullHtml = `
+    <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+      <head>
+        <meta charset="utf-8" />
+        <title>Dokumen Resmi ${escapeHtml(school.namaSekolah)}</title>
+        <style>
+          @page { size: A4; margin: 2cm 2cm 2cm 2.2cm; }
+          body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
+        </style>
+      </head>
+      <body>${bodyHtml}</body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = fileName;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function renderPemberitahuanBodyHtml(
+  school: SchoolConfig,
+  pem: PemberitahuanData,
+  overrideKepada?: string
+): string {
+  const kepada = overrideKepada ?? pem.kepadaYth;
+  const detailTable = pem.sertakanTabelDetail
+    ? `
       <table style="width:100%; margin:8px 0 12px 32px; border-collapse:collapse; font-size:11.5pt;">
         ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td>${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
         ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td>${escapeHtml(pem.waktu)}</td></tr>` : ''}
         ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td>${escapeHtml(pem.tempat)}</td></tr>` : ''}
         ${pem.agendaAtauIsi ? `<tr><td style="padding:2px 0; vertical-align:top;">Agenda / Keperluan</td><td style="vertical-align:top;">:</td><td>${escapeHtml(pem.agendaAtauIsi)}</td></tr>` : ''}
       </table>`
-      : '';
+    : '';
 
-    const tembusanHtml =
-      pem.tembusan.filter((t) => t.trim()).length > 0
-        ? `
+  const tembusanHtml =
+    pem.tembusan.filter((t) => t.trim()).length > 0
+      ? `
       <div style="margin-top:20px; font-size:10.5pt;">
         <div style="font-weight:bold; text-decoration:underline;">Tembusan:</div>
         <ol style="margin:4px 0 0 18px; padding:0;">
@@ -370,9 +406,9 @@ export function exportLetterToWordDoc(
             .join('')}
         </ol>
       </div>`
-        : '';
+      : '';
 
-    bodyHtml = `
+  return `
       ${renderKopWordHtml(school)}
       <table style="width:100%; margin-bottom:16px; border-collapse:collapse; font-size:11.5pt;">
         <tr>
@@ -385,7 +421,7 @@ export function exportLetterToWordDoc(
           </td>
           <td style="width:38%; vertical-align:top;">
             <div>Kepada Yth.</div>
-            <div style="font-weight:bold;">${nl2br(pem.kepadaYth)}</div>
+            <div style="font-weight:bold;">${nl2br(kepada)}</div>
             <div>di –</div>
             <div style="padding-left:18px; font-weight:bold;">${escapeHtml(pem.diTempat || 'Tempat')}</div>
           </td>
@@ -411,22 +447,45 @@ export function exportLetterToWordDoc(
       </table>
       ${tembusanHtml}
     `;
+}
+
+export function exportBatchPemberitahuanToWordDoc(
+  school: SchoolConfig,
+  pem: PemberitahuanData,
+  students: PemberitahuanStudent[]
+): void {
+  if (students.length === 0) {
+    exportLetterToWordDoc('pemberitahuan', school, pem);
+    return;
   }
+
+  const pagesHtml = students
+    .map((student, idx) => {
+      const pageBreak =
+        idx > 0 ? '<br clear="all" style="page-break-before:always" />' : '';
+      return `${pageBreak}${renderPemberitahuanBodyHtml(
+        school,
+        pem,
+        formatKepadaUjian(student.nama, student.kelas)
+      )}`;
+    })
+    .join('');
 
   const fullHtml = `
     <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
       <head>
         <meta charset="utf-8" />
-        <title>Dokumen Resmi ${escapeHtml(school.namaSekolah)}</title>
+        <title>Surat Pemberitahuan Siswa ${escapeHtml(school.namaSekolah)}</title>
         <style>
-          @page { size: A4; margin: 2cm 2cm 2cm 2.2cm; }
+          @page { size: A4; margin: 1.5cm 2cm 1.5cm 2cm; }
           body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
         </style>
       </head>
-      <body>${bodyHtml}</body>
+      <body>${pagesHtml}</body>
     </html>
   `;
 
+  const fileName = `Surat_Pemberitahuan_Rapor_Ujian_${students.length}_Siswa.doc`;
   const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

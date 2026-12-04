@@ -102,6 +102,12 @@ export type PemberitahuanPresetId =
   | 'pem-panggilan'
   | 'pem-kustom';
 
+export interface PemberitahuanStudent {
+  id: string;
+  nama: string;
+  kelas: string;
+}
+
 export interface PemberitahuanData {
   presetId: PemberitahuanPresetId;
   nomorSurat: string;
@@ -121,6 +127,8 @@ export interface PemberitahuanData {
   paragrafPenutup: string;
   sertakanTabelDetail: boolean;
   tembusan: string[];
+  siswaPenerima: PemberitahuanStudent[];
+  selectedSiswaIndex: number;
   isManualText: boolean;
 }
 
