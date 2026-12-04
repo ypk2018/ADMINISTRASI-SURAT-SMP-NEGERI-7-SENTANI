@@ -408,13 +408,30 @@ export function generatePemberitahuanNarrative(
   }
 
   if (input.presetId === 'pem-ujian') {
-    const hal = input.hal || 'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Pembagian Rapor';
+    const combinedText = `${agenda} ${input.hal || ''}`.toLowerCase();
+    const isPembagianHasil =
+      combinedText.includes('pembagian') ||
+      combinedText.includes('rapor') ||
+      combinedText.includes('pengambilan') ||
+      combinedText.includes('penyerahan') ||
+      combinedText.includes('hasil belajar') ||
+      combinedText.includes('hasil penilaian');
+
+    const hal =
+      input.hal ||
+      (isPembagianHasil
+        ? 'Pemberitahuan Pembagian Hasil Penilaian Sumatif Akhir Semester (PSAS) / Rapor'
+        : 'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Ujian');
+
     return {
       hal,
       paragrafPembuka: `Berdasarkan Kalender Pendidikan Dinas Pendidikan Kabupaten Jayapura serta Program Akademik ${sekolah}, bersama ini kami memberitahukan kepada Bapak/Ibu Orang Tua/Wali Peserta Didik bahwa sekolah akan menyelenggarakan ${agenda} sesuai jadwal berikut:`,
-      paragrafIsi: `Sehubungan dengan hal tersebut, kami memohon kerja sama Bapak/Ibu untuk membimbing serta memastikan putra/putrinya mempersiapkan diri dengan baik, menjaga kesehatan, dan hadir tepat waktu sesuai tata tertib sekolah.${tambahan ? ` ${tambahan}` : ''}`,
-      paragrafPenutup:
-        'Demikian pemberitahuan ini kami sampaikan untuk diketahui dan dilaksanakan sebagaimana mestinya. Terima kasih atas perhatian dan kerja sama Bapak/Ibu.',
+      paragrafIsi: isPembagianHasil
+        ? `Sehubungan dengan hal tersebut, kami mengharapkan kehadiran Bapak/Ibu Orang Tua/Wali Peserta Didik secara langsung untuk menerima laporan hasil belajar putra/putrinya serta berkonsultasi mengenai perkembangan akademik dan sikap selama satu semester.${tambahan ? ` ${tambahan}` : ''}`
+        : `Sehubungan dengan hal tersebut, kami memohon kerja sama Bapak/Ibu untuk membimbing serta memastikan putra/putrinya mempersiapkan diri dengan baik, menjaga kesehatan, dan hadir tepat waktu sesuai tata tertib sekolah.${tambahan ? ` ${tambahan}` : ''}`,
+      paragrafPenutup: isPembagianHasil
+        ? 'Demikian surat pemberitahuan ini kami sampaikan. Atas perhatian, kehadiran, dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.'
+        : 'Demikian pemberitahuan ini kami sampaikan untuk diketahui dan dilaksanakan sebagaimana mestinya. Terima kasih atas perhatian dan kerja sama Bapak/Ibu.',
     };
   }
 

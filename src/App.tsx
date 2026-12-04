@@ -19,6 +19,7 @@ import {
   createInitialKeteranganData,
   createInitialPemberitahuanData,
   createInitialSKData,
+  generatePemberitahuanNarrative,
 } from './data/presets';
 import {
   KeteranganData,
@@ -72,16 +73,45 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
           const base = createInitialPemberitahuanData(school);
           if (!parsed.pemberitahuan) return base;
           const merged: PemberitahuanData = { ...base, ...parsed.pemberitahuan };
-          if (
-            merged.presetId === 'pem-ujian' &&
-            merged.kepadaYth.includes('Kelas VII, VIII, dan IX')
-          ) {
-            const firstStudent = (merged.siswaPenerima || [])[
-              merged.selectedSiswaIndex || 0
-            ];
-            merged.kepadaYth = firstStudent
-              ? formatKepadaUjian(firstStudent.nama, firstStudent.kelas)
-              : formatKepadaUjian();
+          if (merged.presetId === 'pem-ujian') {
+            if (merged.kepadaYth.includes('Kelas VII, VIII, dan IX')) {
+              const firstStudent = (merged.siswaPenerima || [])[
+                merged.selectedSiswaIndex || 0
+              ];
+              merged.kepadaYth = firstStudent
+                ? formatKepadaUjian(firstStudent.nama, firstStudent.kelas)
+                : formatKepadaUjian();
+            }
+            if (
+              merged.agendaAtauIsi ===
+              'Pelaksanaan Penilaian Sumatif Akhir Semester (PSAS) Ganjil Tahun Ajaran 2026/2027'
+            ) {
+              merged.agendaAtauIsi =
+                'Pembagian Hasil Penilaian Sumatif Akhir Semester (PSAS) Ganjil Tahun Ajaran 2026/2027';
+            }
+            const hasLegacyExamIsi = merged.paragrafIsi.includes(
+              'membimbing serta memastikan putra/putrinya mempersiapkan diri'
+            );
+            const combined = `${merged.agendaAtauIsi} ${merged.hal}`.toLowerCase();
+            if (
+              hasLegacyExamIsi &&
+              (combined.includes('pembagian') ||
+                combined.includes('rapor') ||
+                combined.includes('hasil'))
+            ) {
+              const oldDefaultHal =
+                merged.hal ===
+                'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Pembagian Rapor';
+              const regenerated = generatePemberitahuanNarrative(
+                { ...merged, hal: oldDefaultHal ? '' : merged.hal },
+                school
+              );
+              merged.hal = regenerated.hal;
+              merged.paragrafPembuka = regenerated.paragrafPembuka;
+              merged.paragrafIsi = regenerated.paragrafIsi;
+              merged.paragrafPenutup = regenerated.paragrafPenutup;
+              merged.isManualText = false;
+            }
           }
           return merged;
         })(),

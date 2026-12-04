@@ -210,18 +210,41 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     value: PemberitahuanData[K]
   ) => {
     const updated: PemberitahuanData = { ...pemberitahuan, [key]: value };
-    if (!updated.isManualText) {
+    const hasLegacyExamIsi =
+      updated.presetId === 'pem-ujian' &&
+      updated.paragrafIsi.includes(
+        'membimbing serta memastikan putra/putrinya mempersiapkan diri'
+      );
+
+    if (!updated.isManualText || hasLegacyExamIsi) {
       const narrative = generatePemberitahuanNarrative(
         {
           ...updated,
-          hal: key === 'hal' ? (value as string) : '',
+          hal: key === 'hal' ? (value as string) : updated.hal,
         },
         school
       );
-      updated.hal = key === 'hal' ? (value as string) : narrative.hal;
+      if (key !== 'hal') {
+        const autoHalCandidates = [
+          '',
+          'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Pembagian Rapor',
+          'Pemberitahuan Pelaksanaan Evaluasi Pembelajaran / Ujian',
+          'Pemberitahuan Pembagian Hasil Penilaian Sumatif Akhir Semester (PSAS) / Rapor',
+        ];
+        if (autoHalCandidates.includes(updated.hal)) {
+          const refreshed = generatePemberitahuanNarrative(
+            { ...updated, hal: '' },
+            school
+          );
+          updated.hal = refreshed.hal;
+        }
+      }
       updated.paragrafPembuka = narrative.paragrafPembuka;
       updated.paragrafIsi = narrative.paragrafIsi;
       updated.paragrafPenutup = narrative.paragrafPenutup;
+      if (hasLegacyExamIsi) {
+        updated.isManualText = false;
+      }
     }
     onChangePemberitahuan(updated);
   };
@@ -231,7 +254,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
       presetId === 'pem-rapat-ortu'
         ? 'Persiapan Penilaian Akhir Semester Ganjil dan Program Sekolah Tahun Ajaran 2026/2027'
         : presetId === 'pem-ujian'
-          ? 'Pelaksanaan Penilaian Sumatif Akhir Semester (PSAS) Ganjil Tahun Ajaran 2026/2027'
+          ? 'Pembagian Hasil Penilaian Sumatif Akhir Semester (PSAS) Ganjil Tahun Ajaran 2026/2027'
           : presetId === 'pem-kegiatan'
             ? 'Kegiatan Kerja Bakti dan Persiapan HUT Sekolah'
             : presetId === 'pem-panggilan'
@@ -1512,7 +1535,6 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                     onChangePemberitahuan({
                       ...pemberitahuan,
                       hal: e.target.value,
-                      isManualText: true,
                     })
                   }
                   className={inputClass}
