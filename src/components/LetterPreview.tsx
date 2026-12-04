@@ -232,7 +232,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
         siswaList.map((student, idx) => (
           <article
             key={student.id}
-            className={`print-paper ${idx > 0 ? 'print-page-break ' : ''}font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] shadow-[0_2px_16px_rgba(15,23,42,0.08)] text-[11.5pt] leading-[1.45]`}
+            className={`print-paper ${idx > 0 ? 'print-page-break ' : ''}font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11.5pt] leading-[1.45]`}
           >
             <KopSuratBlock school={school} />
             <PemberitahuanContent
@@ -245,7 +245,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       ) : (
       /* Halaman 1 (Utama) */
       <article
-        className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] shadow-[0_2px_16px_rgba(15,23,42,0.08)] text-[11.5pt] leading-[1.45]`}
+        className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11.5pt] leading-[1.45]`}
       >
         <KopSuratBlock school={school} />
 
@@ -530,7 +530,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       {/* Halaman 2: Lampiran SK (Opsional) */}
       {type === 'sk' && sk.sertakanLampiran && sk.barisLampiran.length > 0 && (
         <article
-          className={`print-paper print-page-break font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] shadow-[0_2px_16px_rgba(15,23,42,0.08)] text-[11pt] leading-[1.42]`}
+          className={`print-paper print-page-break font-doc bg-white text-black w-[794px] ${minHeightClass} px-[64px] py-[42px] text-[11pt] leading-[1.42]`}
         >
           <div className="flex justify-end mb-5 text-[10.5pt] leading-snug">
             <table className="w-[440px] border-collapse">

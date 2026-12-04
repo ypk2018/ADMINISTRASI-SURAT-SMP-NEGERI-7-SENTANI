@@ -398,7 +398,7 @@ export default function App() {
         : 1;
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="print-reset min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Top Bar — 3-Zone Contract */}
       <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
         <a
@@ -455,9 +455,9 @@ export default function App() {
       </header>
 
       {/* Main Content */}
-      <main className="flex-1">
+      <main className="print-reset flex-1">
         {activeTab === 'editor' && (
-          <div className="max-w-[1440px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)]">
+          <div className="print-reset max-w-[1440px] mx-auto flex flex-col lg:flex-row min-h-[calc(100vh-3.5rem)]">
             {/* Left Column: Form Builder */}
             <section
               aria-label="Formulir penyusunan surat"
@@ -509,7 +509,7 @@ export default function App() {
             {/* Right Column: Live Paper Preview & Export Toolbar */}
             <section
               aria-label="Pratinjau dokumen surat"
-              className="w-full lg:w-[54%] xl:w-[56%] flex flex-col bg-slate-100/80"
+              className="print-reset w-full lg:w-[54%] xl:w-[56%] flex flex-col bg-slate-100/80"
             >
               {/* Workspace Action Toolbar */}
               <div className="no-print sticky top-14 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
@@ -655,7 +655,7 @@ export default function App() {
               </div>
 
               {/* Paper Viewport */}
-              <div className="flex-1 overflow-auto p-4 sm:p-6 flex justify-center">
+              <div className="print-reset flex-1 overflow-auto p-4 sm:p-6 flex justify-center">
                 <div
                   className="print-only-container origin-top transition-transform duration-150"
                   style={{
