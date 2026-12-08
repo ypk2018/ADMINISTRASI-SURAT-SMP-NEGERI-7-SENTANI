@@ -47,9 +47,34 @@ export const SK_PRESETS: PresetOption<SKPresetId>[] = [
     summary: 'Penetapan jam mengajar, wali kelas, dan tugas tambahan semester/tahun ajaran',
   },
   {
+    id: 'sk-tim-bos',
+    label: 'Tim Pengelola BOS / BOSP',
+    summary: 'Penetapan susunan Tim Pengelola Bantuan Operasional Satuan Pendidikan (BOS) sesuai Juknis',
+  },
+  {
+    id: 'sk-panitia-uts',
+    label: 'Panitia Ujian Tengah Semester (UTS / STS)',
+    summary: 'Penetapan panitia penyelenggara Sumatif / Penilaian Tengah Semester',
+  },
+  {
+    id: 'sk-panitia-uas',
+    label: 'Panitia Ujian Akhir Semester (UAS / PSAS)',
+    summary: 'Penetapan panitia Penilaian / Sumatif Akhir Semester dan pengolahan rapor',
+  },
+  {
+    id: 'sk-panitia-iht',
+    label: 'Panitia IHT / Workshop Sekolah',
+    summary: 'Penetapan panitia In-House Training atau Workshop peningkatan kompetensi guru',
+  },
+  {
+    id: 'sk-panitia-fieldtrip',
+    label: 'Panitia Field Trip / Kunjungan Belajar',
+    summary: 'Penetapan panitia studi lapangan, pembelajaran luar kelas, atau outing class',
+  },
+  {
     id: 'sk-panitia',
-    label: 'Pembentukan Panitia Kegiatan',
-    summary: 'Penetapan susunan panitia ujian sekolah, MPLS, PPDB, atau lomba',
+    label: 'Pembentukan Panitia Kegiatan (Umum)',
+    summary: 'Penetapan susunan panitia kegiatan umum, MPLS, PPDB, atau lomba sekolah',
   },
   {
     id: 'sk-honorer',
@@ -191,6 +216,208 @@ export function generateSKNarrative(
       memperhatikan: `Hasil Rapat Dewan Guru ${sekolah} tentang Pembagian Tugas Mengajar Semester ${sem} Tahun Ajaran ${ta}.`,
       diktum,
       judulLampiran: `PEMBAGIAN TUGAS GURU DAN TUGAS TAMBAHAN\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-tim-bos') {
+    const taYear = ta.split('/')[0] || '2026';
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN TIM BANTUAN OPERASIONAL SATUAN PENDIDIKAN (BOS) ${sekolah.toUpperCase()}\nDISTRIK SENTANI KABUPATEN JAYAPURA TAHUN ANGGARAN ${taYear}`;
+    const menimbang = [
+      `bahwa guna mendukung tertib administrasi dan kelancaran tugas pengelolaan program Bantuan Operasional Satuan Pendidikan (BOS) di ${sekolah} perlu membentuk organisasi pelaksana BOS yang efektif dan efisien sesuai ketentuan Petunjuk Teknis Pengelolaan Dana BOSP yang ditetapkan oleh Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia;`,
+      `bahwa pendidik, tenaga kependidikan, serta perwakilan komite sekolah dan orang tua peserta didik yang namanya tercantum dalam lampiran keputusan ini dipandang cakap dan memenuhi syarat untuk melaksanakan tugas pengelolaan dana BOS;`,
+      ...(extra
+        ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`]
+        : [
+            `bahwa berdasarkan pertimbangan sebagaimana dimaksud dalam huruf a dan huruf b, perlu menetapkan Keputusan Kepala Sekolah tentang Pembentukan Tim BOS ${sekolah} Tahun Anggaran ${taYear};`,
+          ]),
+    ];
+    const mengingatBos = [
+      'Undang-Undang Nomor 20 Tahun 2003 tentang Sistem Pendidikan Nasional (Lembaran Negara Republik Indonesia Tahun 2003 Nomor 78, Tambahan Lembaran Negara Republik Indonesia Nomor 4301);',
+      'Undang-Undang Nomor 23 Tahun 2014 tentang Pemerintahan Daerah sebagaimana telah beberapa kali diubah terakhir dengan Undang-Undang Nomor 9 Tahun 2015;',
+      'Peraturan Pemerintah Nomor 48 Tahun 2008 tentang Pendanaan Pendidikan sebagaimana telah diubah dengan Peraturan Pemerintah Nomor 18 Tahun 2022;',
+      'Peraturan Menteri Pendidikan, Kebudayaan, Riset, dan Teknologi Republik Indonesia Nomor 63 Tahun 2022 tentang Petunjuk Teknis Pengelolaan Dana Bantuan Operasional Satuan Pendidikan beserta perubahannya;',
+      'Peraturan Daerah Kabupaten Jayapura tentang Anggaran Pendapatan dan Belanja Daerah Tahun Anggaran berjalan;',
+      `Rencana Kerja dan Anggaran Sekolah (RKAS) ${sekolah} Tahun Anggaran berjalan.`,
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Tim Pengelola Bantuan Operasional Satuan Pendidikan (BOS) ${sekolah} Tahun Anggaran ${taYear} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Tim sebagaimana dimaksud pada Diktum KESATU mempunyai tugas dan tanggung jawab:\n1. Mengisi dan memutakhirkan data sekolah secara lengkap dan valid ke dalam sistem Dapodik sesuai kondisi riil;\n2. Menyusun Rencana Kerja dan Anggaran Sekolah (RKAS) sesuai hasil Evaluasi Diri dan Rapor Pendidikan;\n3. Mengelola dan merealisasikan penggunaan dana BOS secara tertib, efisien, transparan, dan akuntabel sesuai ketentuan petunjuk teknis;\n4. Mengadministrasikan seluruh bukti transaksi pengeluaran dan menyusun laporan pertanggungjawaban penatausahaan keuangan secara berkala kepada Kepala Sekolah dan Dinas Pendidikan Kabupaten Jayapura.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala biaya yang timbul akibat pelaksanaan keputusan ini dibebankan pada alokasi dana Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} Tahun Anggaran berjalan sesuai peraturan perundang-undangan yang berlaku.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila di kemudian hari terdapat kekeliruan dalam penetapannya akan diadakan perbaikan sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: mengingatBos,
+      memperhatikan: `Hasil Rapat Dewan Guru, Tenaga Kependidikan, dan Komite Sekolah ${sekolah} tentang Pembentukan Tim Pengelola BOS/BOSP.`,
+      diktum,
+      judulLampiran: `SUSUNAN TIM BANTUAN OPERASIONAL SEKOLAH (BOS)\n${sekolah.toUpperCase()} DISTRIK SENTANI KABUPATEN JAYAPURA\nTAHUN ANGGARAN ${taYear}`,
+    };
+  }
+
+  if (input.presetId === 'sk-panitia-uts') {
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN PANITIA PENYELENGGARA SUMATIF TENGAH SEMESTER (STS) ${sekolah.toUpperCase()} SEMESTER ${sem.toUpperCase()} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa dalam rangka mengukur ketercapaian kompetensi dan daya serap peserta didik pada pertengahan semester di ${sekolah} Tahun Ajaran ${ta}, perlu diselenggarakan Sumatif Tengah Semester (STS);`,
+      `bahwa demi kelancaran, ketertiban, objektivitas, dan kerahasiaan pelaksanaan ujian, perlu dibentuk Panitia Penyelenggara;`,
+      `bahwa pendidik dan tenaga kependidikan yang namanya tercantum dalam lampiran keputusan ini dipandang cakap dan memenuhi syarat untuk melaksanakan tugas kepanitiaan;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Panitia Penyelenggara Sumatif Tengah Semester (STS) ${sekolah} Semester ${sem} Tahun Ajaran ${ta} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Panitia sebagaimana dimaksud pada Diktum KESATU bertugas menyusun jadwal dan tata tertib ujian, mengoordinasikan penyusunan kisi-kisi dan naskah soal, mengatur denah dan pengawasan ruang, serta mengolah nilai hasil asesmen untuk dilaporkan kepada Kepala Sekolah.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala pembiayaan yang diperlukan dalam rangka pelaksanaan kegiatan ini dibebankan pada anggaran Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} Tahun Anggaran berjalan.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila terdapat kekeliruan akan diperbaiki sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Hasil Rapat Dewan Guru ${sekolah} tentang Persiapan Pelaksanaan Sumatif Tengah Semester (STS) Semester ${sem} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `SUSUNAN PANITIA PENYELENGGARA SUMATIF TENGAH SEMESTER (STS)\n${sekolah} SEMESTER ${sem.toUpperCase()} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-panitia-uas') {
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN PANITIA PENILAIAN / SUMATIF AKHIR SEMESTER (PSAS) ${sekolah.toUpperCase()} SEMESTER ${sem.toUpperCase()} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa dalam rangka evaluasi hasil belajar peserta didik dan penetapan capaian pembelajaran pada akhir semester di ${sekolah} Tahun Ajaran ${ta}, perlu diselenggarakan Penilaian / Sumatif Akhir Semester (PSAS);`,
+      `bahwa untuk menjamin mutu, ketertiban, akuntabilitas, dan kelancaran penyelenggaraan evaluasi akhir semester, perlu dibentuk Panitia Pelaksana;`,
+      `bahwa pendidik dan tenaga kependidikan yang namanya tercantum dalam lampiran keputusan ini dipandang memiliki kompetensi dan dedikasi dalam melaksanakan tugas kepanitiaan;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Panitia Penyelenggara Penilaian / Sumatif Akhir Semester (PSAS) ${sekolah} Semester ${sem} Tahun Ajaran ${ta} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Panitia bertugas menyusun naskah dan perangkat asesmen, mengoordinasikan pelaksanaan pengawasan ruang ujian, mengolah nilai akhir semester peserta didik, memfasilitasi penginputan e-Rapor, serta menyusun laporan pertanggungjawaban kegiatan kepada Kepala Sekolah.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala pembiayaan yang timbul akibat pelaksanaan keputusan ini dibebankan pada anggaran Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} yang relevan sesuai ketentuan yang berlaku.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila terdapat kekeliruan akan diadakan perbaikan sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Hasil Rapat Dewan Guru ${sekolah} tentang Pelaksanaan Penilaian Sumatif Akhir Semester (PSAS) Semester ${sem} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `SUSUNAN PANITIA PENILAIAN / SUMATIF AKHIR SEMESTER (PSAS)\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-panitia-iht') {
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN PANITIA IN-HOUSE TRAINING (IHT) DAN WORKSHOP PENINGKATAN KOMPETENSI GURU ${sekolah.toUpperCase()} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa dalam rangka meningkatkan mutu pembelajaran, penguatan kompetensi pedagogik dan profesional pendidik, serta implementasi Kurikulum Merdeka di ${sekolah}, perlu diselenggarakan kegiatan In-House Training (IHT) dan Workshop;`,
+      `bahwa demi kelancaran, efektivitas, dan ketertiban penyelenggaraan kegiatan pelatihan tersebut, perlu dibentuk Panitia Pelaksana;`,
+      `bahwa tenaga pendidik dan kependidikan yang namanya tercantum dalam lampiran keputusan ini dipandang cakap dan memenuhi syarat untuk melaksanakan tugas kepanitiaan;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Panitia Pelaksana In-House Training (IHT) dan Workshop Peningkatan Kompetensi Guru ${sekolah} Tahun Ajaran ${ta} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Panitia sebagaimana dimaksud pada Diktum KESATU bertugas menyusun agenda dan modul pelatihan, menyiapkan narasumber dan fasilitas workshop, mengoordinasikan keikutsertaan peserta, serta menyusun laporan pertanggungjawaban kegiatan kepada Kepala Sekolah.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala pembiayaan yang timbul atas pelaksanaan kegiatan ini dibebankan pada anggaran Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} pada komponen pengembangan profesi guru.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila terdapat kekeliruan akan diperbaiki sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Program Kerja Pengembangan SDM dan Keprofesian Berkelanjutan ${sekolah} Tahun Ajaran ${ta}.`,
+      diktum,
+      judulLampiran: `SUSUNAN PANITIA IN-HOUSE TRAINING (IHT) DAN WORKSHOP\n${sekolah} TAHUN AJARAN ${ta}`,
+    };
+  }
+
+  if (input.presetId === 'sk-panitia-fieldtrip') {
+    const tentang =
+      input.tentang ||
+      `PEMBENTUKAN PANITIA FIELD TRIP DAN PEMBELAJARAN LUAR KELAS PESERTA DIDIK ${sekolah.toUpperCase()} TAHUN AJARAN ${ta}`;
+    const menimbang = [
+      `bahwa untuk memperluas wawasan keilmuan kontekstual, memberikan pengalaman belajar langsung di lingkungan, dan menguatkan karakter profil pelajar di ${sekolah}, perlu diselenggarakan kegiatan Field Trip / Kunjungan Belajar;`,
+      `bahwa agar kegiatan berlangsung secara terencana, aman, tertib, dan mencapai tujuan edukatif, perlu dibentuk Panitia Pelaksana;`,
+      `bahwa pendidik dan tenaga kependidikan yang namanya tercantum dalam lampiran keputusan ini dipandang mampu membimbing, mendampingi, dan mengawal keselamatan peserta didik;`,
+      ...(extra ? [`bahwa ${extra.replace(/^[Bb]ahwa\s+/, '').replace(/\.$/, '')};`] : []),
+    ];
+    const diktum = [
+      {
+        label: 'KESATU',
+        isi: `Membentuk Panitia Pelaksana Field Trip dan Pembelajaran Luar Kelas Peserta Didik ${sekolah} Tahun Ajaran ${ta} dengan susunan personalia sebagaimana tercantum dalam Lampiran Keputusan ini.`,
+      },
+      {
+        label: 'KEDUA',
+        isi: `Panitia sebagaimana dimaksud pada Diktum KESATU bertugas menyusun rute dan jadwal edukatif, mengurus perizinan instansi/lokasi dan armada transportasi, menyiapkan lembar kerja peserta didik (LKPD), menjaga keamanan dan keselamatan siswa, serta menyusun laporan evaluasi kegiatan.`,
+      },
+      {
+        label: 'KETIGA',
+        isi: `Segala pembiayaan yang diperlukan dibebankan pada anggaran sekolah dan sumber pembiayaan yang sah sesuai kesepakatan dan peraturan yang berlaku.`,
+      },
+      {
+        label: 'KEEMPAT',
+        isi: `Keputusan ini berlaku terhitung mulai tanggal ${mulai}${berakhir ? ` sampai dengan ${berakhir}` : ''} dengan ketentuan apabila terdapat kekeliruan akan diadakan perbaikan sebagaimana mestinya.`,
+      },
+    ];
+    return {
+      tentang,
+      menimbang,
+      mengingat: baseMengingat,
+      memperhatikan: `Hasil Rapat Koordinasi Program Kesiswaan dan Kurikulum ${sekolah} tentang Pembelajaran Luar Kelas.`,
+      diktum,
+      judulLampiran: `SUSUNAN PANITIA FIELD TRIP DAN PEMBELAJARAN LUAR KELAS\n${sekolah} TAHUN AJARAN ${ta}`,
     };
   }
 

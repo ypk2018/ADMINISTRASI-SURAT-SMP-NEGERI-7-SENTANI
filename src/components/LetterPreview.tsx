@@ -570,59 +570,121 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             {sk.judulLampiran}
           </div>
 
-          <table className="w-full table-auto border-collapse border border-black text-[10pt] leading-[1.38]">
-            <thead>
-              <tr className="bg-slate-100 print:bg-gray-100">
-                <th className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center">
-                  No
-                </th>
-                <th className="border border-black px-2.5 py-2 w-[1%] whitespace-nowrap text-left">
-                  {sk.kolomLampiran[0]}
-                </th>
-                <th className="border border-black px-2.5 py-2 text-left">
-                  {sk.kolomLampiran[1]}
-                </th>
-                <th className="border border-black px-2.5 py-2 w-[27%] text-left">
-                  {sk.kolomLampiran[2]}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {sk.barisLampiran.map((row, idx) => {
-                const col3Items = parseLampiranItems(row.col3);
-                return (
-                  <tr key={row.id}>
-                    <td className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center align-top tabular-nums">
-                      {idx + 1}
-                    </td>
-                    <td className="border border-black px-2.5 py-2 w-[1%] align-top whitespace-pre">
-                      {row.col1}
-                    </td>
-                    <td className="border border-black px-2.5 py-2 align-top whitespace-pre-line">
-                      {row.col2}
-                    </td>
-                    <td className="border border-black px-2.5 py-2 w-[27%] align-top">
-                      {col3Items.length > 1 ? (
-                        <div className="space-y-0.5">
-                          {col3Items.map((item, itemIdx) => (
-                            <div
-                              key={`${row.id}-item-${itemIdx}`}
-                              className="grid grid-cols-[16px_1fr] gap-1"
-                            >
-                              <span className="tabular-nums">{itemIdx + 1}.</span>
-                              <span>{item}</span>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <span>{col3Items[0] || ''}</span>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
+          {sk.kolomLampiran.length >= 4 ? (
+            <table className="w-full table-auto border-collapse border border-black text-[10pt] leading-[1.38]">
+              <thead>
+                <tr className="bg-slate-100 print:bg-gray-100">
+                  <th className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center">
+                    No
+                  </th>
+                  <th className="border border-black px-2.5 py-2 w-[1%] whitespace-nowrap text-left">
+                    {sk.kolomLampiran[0]}
+                  </th>
+                  <th className="border border-black px-2.5 py-2 w-[18%] text-left">
+                    {sk.kolomLampiran[1]}
+                  </th>
+                  <th className="border border-black px-2.5 py-2 w-[22%] text-left">
+                    {sk.kolomLampiran[2]}
+                  </th>
+                  <th className="border border-black px-2.5 py-2 text-left">
+                    {sk.kolomLampiran[3]}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sk.barisLampiran.map((row, idx) => {
+                  const col3Items = parseLampiranItems(row.col3);
+                  return (
+                    <tr key={row.id}>
+                      <td className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center align-top tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 w-[1%] align-top whitespace-pre">
+                        {row.col1}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 w-[18%] align-top whitespace-pre-line">
+                        {row.col2}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 w-[22%] align-top">
+                        {col3Items.length > 1 ? (
+                          <div className="space-y-0.5">
+                            {col3Items.map((item, itemIdx) => (
+                              <div
+                                key={`${row.id}-item-${itemIdx}`}
+                                className="grid grid-cols-[16px_1fr] gap-1"
+                              >
+                                <span className="tabular-nums">{itemIdx + 1}.</span>
+                                <span>{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span>{col3Items[0] || ''}</span>
+                        )}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 align-top whitespace-pre-line">
+                        {row.col4 || ''}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          ) : (
+            <table className="w-full table-auto border-collapse border border-black text-[10pt] leading-[1.38]">
+              <thead>
+                <tr className="bg-slate-100 print:bg-gray-100">
+                  <th className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center">
+                    No
+                  </th>
+                  <th className="border border-black px-2.5 py-2 w-[1%] whitespace-nowrap text-left">
+                    {sk.kolomLampiran[0]}
+                  </th>
+                  <th className="border border-black px-2.5 py-2 text-left">
+                    {sk.kolomLampiran[1]}
+                  </th>
+                  <th className="border border-black px-2.5 py-2 w-[27%] text-left">
+                    {sk.kolomLampiran[2]}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {sk.barisLampiran.map((row, idx) => {
+                  const col3Items = parseLampiranItems(row.col3);
+                  return (
+                    <tr key={row.id}>
+                      <td className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center align-top tabular-nums">
+                        {idx + 1}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 w-[1%] align-top whitespace-pre">
+                        {row.col1}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 align-top whitespace-pre-line">
+                        {row.col2}
+                      </td>
+                      <td className="border border-black px-2.5 py-2 w-[27%] align-top">
+                        {col3Items.length > 1 ? (
+                          <div className="space-y-0.5">
+                            {col3Items.map((item, itemIdx) => (
+                              <div
+                                key={`${row.id}-item-${itemIdx}`}
+                                className="grid grid-cols-[16px_1fr] gap-1"
+                              >
+                                <span className="tabular-nums">{itemIdx + 1}.</span>
+                                <span>{item}</span>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <span>{col3Items[0] || ''}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          )}
 
           <div className="mt-10 flex justify-end">
             <div className="w-[290px] text-[11pt] leading-snug">

@@ -289,9 +289,10 @@ export function exportLetterToWordDoc(
           <thead>
             <tr style="background:#f2f2f2;">
               <th style="padding:6px; width:1%; white-space:nowrap; text-align:center;">No</th>
-              <th style="padding:6px; width:1%; white-space:nowrap; text-align:left;">${escapeHtml(sk.kolomLampiran[0])}</th>
-              <th style="padding:6px; text-align:left;">${escapeHtml(sk.kolomLampiran[1])}</th>
-              <th style="padding:6px; width:27%; text-align:left;">${escapeHtml(sk.kolomLampiran[2])}</th>
+              <th style="padding:6px; width:1%; white-space:nowrap; text-align:left;">${escapeHtml(sk.kolomLampiran[0] || 'Nama / NIP')}</th>
+              <th style="padding:6px; width:${sk.kolomLampiran.length >= 4 ? '18%' : 'auto'}; text-align:left;">${escapeHtml(sk.kolomLampiran[1] || '')}</th>
+              <th style="padding:6px; width:${sk.kolomLampiran.length >= 4 ? '22%' : '27%'}; text-align:left;">${escapeHtml(sk.kolomLampiran[2] || '')}</th>
+              ${sk.kolomLampiran.length >= 4 ? `<th style="padding:6px; text-align:left;">${escapeHtml(sk.kolomLampiran[3] || 'Keterangan')}</th>` : ''}
             </tr>
           </thead>
           <tbody>
@@ -306,8 +307,9 @@ export function exportLetterToWordDoc(
               <tr>
                 <td style="padding:5px 6px; width:1%; white-space:nowrap; text-align:center; vertical-align:top;">${idx + 1}</td>
                 <td style="padding:5px 8px; width:1%; vertical-align:top; white-space:nowrap;">${nl2br(r.col1)}</td>
-                <td style="padding:5px 8px; vertical-align:top;">${nl2br(r.col2)}</td>
-                <td style="padding:5px 8px; width:27%; vertical-align:top;">${col3Html}</td>
+                <td style="padding:5px 8px; width:${sk.kolomLampiran.length >= 4 ? '18%' : 'auto'}; vertical-align:top;">${nl2br(r.col2)}</td>
+                <td style="padding:5px 8px; width:${sk.kolomLampiran.length >= 4 ? '22%' : '27%'}; vertical-align:top;">${col3Html}</td>
+                ${sk.kolomLampiran.length >= 4 ? `<td style="padding:5px 8px; vertical-align:top;">${nl2br(r.col4 || '')}</td>` : ''}
               </tr>`;
               })
               .join('')}
@@ -593,7 +595,17 @@ export function buildPlainTextLetter(
       .join('\n');
     const mengingat = sk.mengingat.map((m, i) => `   ${i + 1}. ${m}`).join('\n');
     const diktum = sk.diktum.map((d) => `${d.label}\t: ${d.isi}`).join('\n\n');
-    return `${header}KEPUTUSAN KEPALA ${school.namaSekolah}\nNOMOR: ${sk.nomorSurat}\nTENTANG\n${sk.tentang.toUpperCase()}\n\nMenimbang:\n${menimbang}\n\nMengingat:\n${mengingat}${sk.memperhatikan ? `\n\nMemperhatikan:\n${sk.memperhatikan}` : ''}\n\nMEMUTUSKAN:\nMenetapkan: KEPUTUSAN KEPALA ${school.namaSekolah} TENTANG ${sk.tentang.toUpperCase()}.\n\n${diktum}\n\nDitetapkan di ${school.kotaSurat}, ${formatIndonesianDate(sk.tanggalSurat)}\nKepala Sekolah,\n\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`;
+    const lampiranText =
+      sk.sertakanLampiran && sk.barisLampiran.length > 0
+        ? `\n\n${'='.repeat(64)}\nLAMPIRAN KEPUTUSAN KEPALA ${school.namaSekolah}\nNOMOR: ${sk.nomorSurat}\nTANGGAL: ${formatIndonesianDate(sk.tanggalSurat)}\n\n${sk.judulLampiran}\n\n` +
+          sk.barisLampiran
+            .map(
+              (r, i) =>
+                `${i + 1}. ${r.col1.replace(/\n/g, ' ')} | ${r.col2} | ${r.col3.replace(/\n/g, ', ')}${r.col4 ? ` | ${r.col4}` : ''}`
+            )
+            .join('\n')
+        : '';
+    return `${header}KEPUTUSAN KEPALA ${school.namaSekolah}\nNOMOR: ${sk.nomorSurat}\nTENTANG\n${sk.tentang.toUpperCase()}\n\nMenimbang:\n${menimbang}\n\nMengingat:\n${mengingat}${sk.memperhatikan ? `\n\nMemperhatikan:\n${sk.memperhatikan}` : ''}\n\nMEMUTUSKAN:\nMenetapkan: KEPUTUSAN KEPALA ${school.namaSekolah} TENTANG ${sk.tentang.toUpperCase()}.\n\n${diktum}\n\nDitetapkan di ${school.kotaSurat}, ${formatIndonesianDate(sk.tanggalSurat)}\nKepala Sekolah,\n\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}${lampiranText}`;
   }
 
   if (type === 'keterangan') {

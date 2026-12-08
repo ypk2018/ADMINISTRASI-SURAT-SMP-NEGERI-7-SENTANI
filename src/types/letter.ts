@@ -22,6 +22,11 @@ export interface SchoolConfig {
 
 export type SKPresetId =
   | 'sk-mengajar'
+  | 'sk-tim-bos'
+  | 'sk-panitia-uts'
+  | 'sk-panitia-uas'
+  | 'sk-panitia-iht'
+  | 'sk-panitia-fieldtrip'
   | 'sk-panitia'
   | 'sk-honorer'
   | 'sk-kelulusan'
@@ -37,6 +42,7 @@ export interface SKAttachmentRow {
   col1: string;
   col2: string;
   col3: string;
+  col4?: string;
 }
 
 export interface SKData {
@@ -60,7 +66,7 @@ export interface SKData {
   tembusan: string[];
   sertakanLampiran: boolean;
   judulLampiran: string;
-  kolomLampiran: [string, string, string];
+  kolomLampiran: string[];
   barisLampiran: SKAttachmentRow[];
   isManualText: boolean;
 }

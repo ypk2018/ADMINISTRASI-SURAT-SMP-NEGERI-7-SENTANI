@@ -104,23 +104,253 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   };
 
   const handleSKPresetChange = (presetId: SKPresetId) => {
-    const defaultKegiatan =
-      presetId === 'sk-mengajar'
-        ? 'Kegiatan Belajar Mengajar dan Tugas Tambahan Guru'
-        : presetId === 'sk-panitia'
-          ? 'Penilaian Sumatif Akhir Semester (PSAS)'
-          : presetId === 'sk-honorer'
-            ? 'Pengangkatan Tenaga Pendidik / Kependidikan Tidak Tetap'
-            : presetId === 'sk-kelulusan'
-              ? 'Penetapan Kelulusan Peserta Didik Kelas IX'
-              : 'Penetapan Program Kerja Sekolah';
+    let defaultKegiatan = 'Penetapan Program Kerja Sekolah';
+    let defaultKolom: string[] = ['Nama / NIP', 'Pangkat / Golongan', 'Tugas / Jabatan'];
+    let defaultBaris: SKData['barisLampiran'] = sk.barisLampiran;
 
-    const defaultKolom: [string, string, string] =
-      presetId === 'sk-panitia'
-        ? ['Nama / NIP', 'Jabatan Dinas', 'Jabatan dalam Panitia']
-        : presetId === 'sk-kelulusan'
-          ? ['Nama Peserta Didik', 'NIS / NISN', 'Keterangan / Predikat']
-          : ['Nama / NIP', 'Pangkat / Golongan', 'Tugas Mengajar / Tambahan'];
+    if (presetId === 'sk-mengajar') {
+      defaultKegiatan = 'Kegiatan Belajar Mengajar dan Tugas Tambahan Guru';
+      defaultKolom = ['Nama / NIP', 'Pangkat / Golongan', 'Tugas Mengajar / Tambahan'];
+      defaultBaris = [
+        {
+          id: 'row-1',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Penata Tk. I, III/d',
+          col3: 'Guru Matematika (24 JP)\nWakil Kepala Sekolah Urusan Kurikulum',
+        },
+        {
+          id: 'row-2',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Penata, III/c',
+          col3: 'Guru Bahasa Indonesia (24 JP)\nWali Kelas VIII A',
+        },
+        {
+          id: 'row-3',
+          col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+          col2: 'Penata Muda Tk. I, III/b',
+          col3: 'Kepala Laboratorium IPA',
+        },
+      ];
+    } else if (presetId === 'sk-tim-bos') {
+      defaultKegiatan = 'Pengelolaan Dana Bantuan Operasional Satuan Pendidikan (BOS)';
+      defaultKolom = ['Nama / NIP', 'Pangkat / Golongan', 'Jabatan dalam Tim', 'Keterangan'];
+      defaultBaris = [
+        {
+          id: 'row-bos-1',
+          col1: `${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`,
+          col2: school.pangkatKepalaSekolah || 'Pembina Tk. I, IV/b',
+          col3: 'Penanggung Jawab',
+          col4: 'Kepala Sekolah',
+        },
+        {
+          id: 'row-bos-2',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Penata, III/c',
+          col3: 'Bendahara BOS',
+          col4: 'Guru',
+        },
+        {
+          id: 'row-bos-3',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Penata Tk. I, III/d',
+          col3: 'Anggota',
+          col4: 'Guru',
+        },
+        {
+          id: 'row-bos-4',
+          col1: 'Alberth Wally',
+          col2: '-',
+          col3: 'Anggota',
+          col4: 'Komite Sekolah',
+        },
+        {
+          id: 'row-bos-5',
+          col1: 'Petrus Ohee',
+          col2: '-',
+          col3: 'Anggota',
+          col4: 'Orang tua/wali peserta didik di luar Komite Sekolah',
+        },
+      ];
+    } else if (presetId === 'sk-panitia-uts') {
+      defaultKegiatan = 'Sumatif Tengah Semester (STS)';
+      defaultKolom = ['Nama / NIP', 'Jabatan Dinas / Golongan', 'Jabatan dalam Panitia'];
+      defaultBaris = [
+        {
+          id: 'row-uts-1',
+          col1: `${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`,
+          col2: 'Kepala Sekolah',
+          col3: 'Penanggung Jawab',
+        },
+        {
+          id: 'row-uts-2',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Wakil Kepala Sekolah',
+          col3: 'Ketua Panitia',
+        },
+        {
+          id: 'row-uts-3',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Guru Bahasa Indonesia',
+          col3: 'Sekretaris',
+        },
+        {
+          id: 'row-uts-4',
+          col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+          col2: 'Guru IPA',
+          col3: 'Bendahara',
+        },
+        {
+          id: 'row-uts-5',
+          col1: 'Debora Demetouw, S.Pd\nNIP. 19920315 202203 2 008',
+          col2: 'Guru Bahasa Inggris',
+          col3: 'Seksi Naskah & Penggandaan Soal',
+        },
+        {
+          id: 'row-uts-6',
+          col1: 'Markus Marani, S.Pd\nNIP. 19950710 202401 1 003',
+          col2: 'Guru PJOK',
+          col3: 'Seksi Pengawasan & Ruang',
+        },
+      ];
+    } else if (presetId === 'sk-panitia-uas') {
+      defaultKegiatan = 'Penilaian / Sumatif Akhir Semester (PSAS)';
+      defaultKolom = ['Nama / NIP', 'Jabatan Dinas / Golongan', 'Jabatan dalam Panitia'];
+      defaultBaris = [
+        {
+          id: 'row-uas-1',
+          col1: `${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`,
+          col2: 'Kepala Sekolah',
+          col3: 'Penanggung Jawab',
+        },
+        {
+          id: 'row-uas-2',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Wakil Kepala Sekolah',
+          col3: 'Ketua Panitia',
+        },
+        {
+          id: 'row-uas-3',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Guru Bahasa Indonesia',
+          col3: 'Sekretaris',
+        },
+        {
+          id: 'row-uas-4',
+          col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+          col2: 'Guru IPA',
+          col3: 'Bendahara',
+        },
+        {
+          id: 'row-uas-5',
+          col1: 'Debora Demetouw, S.Pd\nNIP. 19920315 202203 2 008',
+          col2: 'Guru Bahasa Inggris',
+          col3: 'Seksi Penyusunan & Perakitan Naskah',
+        },
+        {
+          id: 'row-uas-6',
+          col1: 'Markus Marani, S.Pd\nNIP. 19950710 202401 1 003',
+          col2: 'Guru PJOK',
+          col3: 'Seksi Pengawasan & Ketertiban',
+        },
+        {
+          id: 'row-uas-7',
+          col1: 'Agustina Wally, S.Kom',
+          col2: 'Operator Dapodik / IT',
+          col3: 'Seksi Pengolahan Nilai & e-Rapor',
+        },
+      ];
+    } else if (presetId === 'sk-panitia-iht') {
+      defaultKegiatan = 'In-House Training (IHT) dan Workshop Peningkatan Kompetensi Guru';
+      defaultKolom = ['Nama / NIP', 'Pangkat / Golongan', 'Jabatan dalam Panitia'];
+      defaultBaris = [
+        {
+          id: 'row-iht-1',
+          col1: `${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`,
+          col2: school.pangkatKepalaSekolah || 'Pembina Tk. I, IV/b',
+          col3: 'Pengarah / Penanggung Jawab',
+        },
+        {
+          id: 'row-iht-2',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Penata Tk. I, III/d',
+          col3: 'Ketua Pelaksana',
+        },
+        {
+          id: 'row-iht-3',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Penata, III/c',
+          col3: 'Sekretaris',
+        },
+        {
+          id: 'row-iht-4',
+          col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+          col2: 'Penata Muda Tk. I, III/b',
+          col3: 'Bendahara',
+        },
+        {
+          id: 'row-iht-5',
+          col1: 'Debora Demetouw, S.Pd\nNIP. 19920315 202203 2 008',
+          col2: 'Penata Muda, III/a',
+          col3: 'Seksi Acara & Fasilitator',
+        },
+        {
+          id: 'row-iht-6',
+          col1: 'Markus Marani, S.Pd\nNIP. 19950710 202401 1 003',
+          col2: 'Pengatur, II/c',
+          col3: 'Seksi Perlengkapan, IT & Dokumentasi',
+        },
+      ];
+    } else if (presetId === 'sk-panitia-fieldtrip') {
+      defaultKegiatan = 'Field Trip dan Pembelajaran Luar Kelas Peserta Didik';
+      defaultKolom = ['Nama / NIP', 'Jabatan Dinas / Golongan', 'Jabatan dalam Panitia'];
+      defaultBaris = [
+        {
+          id: 'row-ft-1',
+          col1: `${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`,
+          col2: 'Kepala Sekolah',
+          col3: 'Penanggung Jawab',
+        },
+        {
+          id: 'row-ft-2',
+          col1: 'Lukas Kambuaya, S.Pd\nNIP. 19891105 201903 1 004',
+          col2: 'Wakasek Kesiswaan / Guru IPA',
+          col3: 'Ketua Pelaksana',
+        },
+        {
+          id: 'row-ft-3',
+          col1: 'Maria Magdalena Wally, S.Pd\nNIP. 19840721 201001 2 015',
+          col2: 'Guru Bahasa Indonesia',
+          col3: 'Sekretaris',
+        },
+        {
+          id: 'row-ft-4',
+          col1: 'Debora Demetouw, S.Pd\nNIP. 19920315 202203 2 008',
+          col2: 'Guru Bahasa Inggris',
+          col3: 'Bendahara',
+        },
+        {
+          id: 'row-ft-5',
+          col1: 'Markus Marani, S.Pd\nNIP. 19950710 202401 1 003',
+          col2: 'Guru PJOK',
+          col3: 'Koordinator Transportasi & Lapangan',
+        },
+        {
+          id: 'row-ft-6',
+          col1: 'Yohanis Suebu, S.Pd\nNIP. 19790312 200604 1 011',
+          col2: 'Guru Matematika',
+          col3: 'Tim Pendamping & P3K / Keselamatan',
+        },
+      ];
+    } else if (presetId === 'sk-panitia') {
+      defaultKegiatan = 'Penilaian Sumatif Akhir Semester (PSAS)';
+      defaultKolom = ['Nama / NIP', 'Jabatan Dinas', 'Jabatan dalam Panitia'];
+    } else if (presetId === 'sk-honorer') {
+      defaultKegiatan = 'Pengangkatan Tenaga Pendidik / Kependidikan Tidak Tetap';
+      defaultKolom = ['Nama / NIP', 'Pangkat / Golongan', 'Tugas yang Ditetapkan'];
+    } else if (presetId === 'sk-kelulusan') {
+      defaultKegiatan = 'Penetapan Kelulusan Peserta Didik Kelas IX';
+      defaultKolom = ['Nama Peserta Didik', 'NIS / NISN', 'Keterangan / Predikat'];
+    }
 
     const draft: SKData = {
       ...sk,
@@ -128,6 +358,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
       namaKegiatan: defaultKegiatan,
       tentang: '',
       kolomLampiran: defaultKolom,
+      barisLampiran: defaultBaris,
       sertakanLampiran: presetId !== 'sk-honorer',
       isManualText: false,
     };
@@ -649,6 +880,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             )}
 
             {(sk.presetId === 'sk-panitia' ||
+              sk.presetId === 'sk-tim-bos' ||
+              sk.presetId === 'sk-panitia-uts' ||
+              sk.presetId === 'sk-panitia-uas' ||
+              sk.presetId === 'sk-panitia-iht' ||
+              sk.presetId === 'sk-panitia-fieldtrip' ||
               sk.presetId === 'sk-honorer' ||
               sk.presetId === 'sk-kustom') && (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -739,19 +975,17 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                   />
                 </div>
 
-                <div className="grid grid-cols-3 gap-2">
-                  {[0, 1, 2].map((colIdx) => (
+                <div className={`grid ${sk.kolomLampiran.length >= 4 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'} gap-2`}>
+                  {sk.kolomLampiran.map((colName, colIdx) => (
                     <div key={colIdx}>
                       <label className="block text-[11px] font-medium text-slate-500 mb-1">
                         Header Kolom {colIdx + 1}
                       </label>
                       <input
                         type="text"
-                        value={sk.kolomLampiran[colIdx]}
+                        value={colName}
                         onChange={(e) => {
-                          const next: [string, string, string] = [
-                            ...sk.kolomLampiran,
-                          ] as [string, string, string];
+                          const next = [...sk.kolomLampiran];
                           next[colIdx] = e.target.value;
                           onChangeSK({ ...sk, kolomLampiran: next });
                         }}
@@ -759,6 +993,36 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                       />
                     </div>
                   ))}
+                </div>
+
+                <div className="flex items-center gap-2">
+                  {sk.kolomLampiran.length < 4 ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeSK({
+                          ...sk,
+                          kolomLampiran: [...sk.kolomLampiran, 'Keterangan'],
+                        });
+                      }}
+                      className="text-xs text-slate-600 hover:text-slate-900 underline"
+                    >
+                      + Tambah Kolom ke-4 (Keterangan)
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onChangeSK({
+                          ...sk,
+                          kolomLampiran: sk.kolomLampiran.slice(0, 3),
+                        });
+                      }}
+                      className="text-xs text-red-600 hover:text-red-700 underline"
+                    >
+                      - Kembalikan ke 3 Kolom
+                    </button>
+                  )}
                 </div>
 
                 <div className="space-y-2.5">
@@ -787,11 +1051,17 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                           <span>Hapus</span>
                         </button>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div
+                        className={`grid grid-cols-1 ${
+                          sk.kolomLampiran.length >= 4
+                            ? 'sm:grid-cols-4'
+                            : 'sm:grid-cols-3'
+                        } gap-2`}
+                      >
                         <textarea
                           rows={2}
                           value={row.col1}
-                          placeholder={sk.kolomLampiran[0]}
+                          placeholder={sk.kolomLampiran[0] || 'Nama / NIP'}
                           onChange={(e) =>
                             onChangeSK({
                               ...sk,
@@ -805,7 +1075,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         <input
                           type="text"
                           value={row.col2}
-                          placeholder={sk.kolomLampiran[1]}
+                          placeholder={sk.kolomLampiran[1] || 'Pangkat / Golongan'}
                           onChange={(e) =>
                             onChangeSK({
                               ...sk,
@@ -819,7 +1089,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         <textarea
                           rows={2}
                           value={row.col3}
-                          placeholder={`${sk.kolomLampiran[2]} (Enter untuk beberapa tugas)`}
+                          placeholder={`${sk.kolomLampiran[2] || 'Tugas / Jabatan'} (Enter untuk beberapa tugas)`}
                           onChange={(e) =>
                             onChangeSK({
                               ...sk,
@@ -830,6 +1100,24 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                           }
                           className={inputClass}
                         />
+                        {sk.kolomLampiran.length >= 4 && (
+                          <textarea
+                            rows={2}
+                            value={row.col4 || ''}
+                            placeholder={sk.kolomLampiran[3] || 'Keterangan / Unsur'}
+                            onChange={(e) =>
+                              onChangeSK({
+                                ...sk,
+                                barisLampiran: sk.barisLampiran.map((r) =>
+                                  r.id === row.id
+                                    ? { ...r, col4: e.target.value }
+                                    : r
+                                ),
+                              })
+                            }
+                            className={inputClass}
+                          />
+                        )}
                       </div>
                     </div>
                   ))}
@@ -849,6 +1137,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                             col1: '',
                             col2: '',
                             col3: '',
+                            col4: '',
                           },
                         ],
                       })
