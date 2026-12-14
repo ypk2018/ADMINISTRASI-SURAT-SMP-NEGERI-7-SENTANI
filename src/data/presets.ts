@@ -6,6 +6,8 @@ import {
   SKData,
   SKPresetId,
   SchoolConfig,
+  TugasData,
+  TugasPresetId,
 } from '../types/letter';
 import {
   buildDefaultNomorSurat,
@@ -146,6 +148,34 @@ export const PEMBERITAHUAN_PRESETS: PresetOption<PemberitahuanPresetId>[] = [
     id: 'pem-kustom',
     label: 'Pemberitahuan Dinas Kustom',
     summary: 'Edaran resmi umum kepada orang tua, instansi luar, atau warga sekolah',
+  },
+];
+
+export const TUGAS_PRESETS: PresetOption<TugasPresetId>[] = [
+  {
+    id: 'spt-dinas-luar',
+    label: 'Perjalanan Dinas / Rapat Koordinasi',
+    summary: 'Penugasan rapat dinas, koordinasi Dapodik, BOS, atau undangan instansi luar',
+  },
+  {
+    id: 'spt-diklat',
+    label: 'Pelatihan / Bimtek / Workshop / MGMP',
+    summary: 'Penugasan peningkatan kompetensi guru, IKM, pelatihan TIK, atau MGMP',
+  },
+  {
+    id: 'spt-pendampingan',
+    label: 'Pendampingan Lomba / OSN / O2SN / FLS2N',
+    summary: 'Penugasan guru pendamping kontingen siswa mengikuti kompetisi atau kegiatan luar',
+  },
+  {
+    id: 'spt-pengawas',
+    label: 'Pengawasan Ujian / Tugas Khusus Sekolah',
+    summary: 'Penugasan pengawas ruang, proktor/teknisi ANBK, atau tim verifikasi khusus',
+  },
+  {
+    id: 'spt-kustom',
+    label: 'Surat Perintah Tugas Kustom',
+    summary: 'Susun perintah tugas khusus dengan dasar, alasan, dan tujuan fleksibel',
   },
 ];
 
@@ -805,6 +835,156 @@ export function createInitialPemberitahuanData(
     tembusan: [`Ketua Komite ${formatSchoolTitleCase(school.namaSekolah)}`, 'Arsip'],
     siswaPenerima: [],
     selectedSiswaIndex: 0,
+    isManualText: false,
+  };
+}
+
+export function generateTugasNarrative(
+  input: Pick<
+    TugasData,
+    | 'presetId'
+    | 'dasarSuratInput'
+    | 'alasanPenugasan'
+    | 'tujuanTugas'
+    | 'tempatTujuan'
+    | 'tanggalMulai'
+    | 'tanggalSelesai'
+    | 'waktuPelaksanaan'
+    | 'sumberBiaya'
+    | 'kewajibanLaporan'
+    | 'catatanTambahan'
+  >,
+  school: SchoolConfig
+): Pick<TugasData, 'dasarList' | 'untukList' | 'kalimatPenutup'> {
+  const sekolah = formatSchoolTitleCase(school.namaSekolah);
+  const mulai = input.tanggalMulai
+    ? formatIndonesianDate(input.tanggalMulai)
+    : '[Tanggal Mulai]';
+  const selesai = input.tanggalSelesai
+    ? formatIndonesianDate(input.tanggalSelesai)
+    : '';
+  const rentangTanggal =
+    selesai && selesai !== mulai ? `${mulai} s.d. ${selesai}` : mulai;
+  const waktu = input.waktuPelaksanaan?.trim() || '08.00 WIT s.d. Selesai';
+  const tempat = input.tempatTujuan?.trim() || 'Sentani, Kabupaten Jayapura';
+  const tujuan =
+    input.tujuanTugas?.trim() || 'melaksanakan tugas kedinasan sekolah';
+  const alasan =
+    input.alasanPenugasan?.trim() ||
+    `dalam rangka kelancaran program kerja dan pemenuhan keterwakilan resmi ${sekolah}`;
+  const dasarInput = input.dasarSuratInput?.trim();
+  const sumberBiaya =
+    input.sumberBiaya?.trim() ||
+    `Dana Bantuan Operasional Satuan Pendidikan (BOSP) ${sekolah} Tahun Anggaran berjalan`;
+  const laporan =
+    input.kewajibanLaporan?.trim() ||
+    'Melaksanakan perintah tugas ini dengan penuh rasa tanggung jawab serta menyampaikan laporan tertulis hasil pelaksanaan tugas kepada Kepala Sekolah setelah selesai kegiatan.';
+  const catatan = input.catatanTambahan?.trim();
+
+  const dasarList: string[] = [];
+  if (dasarInput) {
+    dasarList.push(dasarInput.endsWith(';') ? dasarInput : `${dasarInput};`);
+  }
+
+  if (input.presetId === 'spt-dinas-luar') {
+    dasarList.push(
+      `Program Kerja dan Anggaran ${sekolah} Tahun Ajaran berjalan;`,
+      `Pertimbangan/Alasan: ${alasan}.`
+    );
+  } else if (input.presetId === 'spt-diklat') {
+    dasarList.push(
+      `Program Pengembangan Keprofesian Berkelanjutan dan Peningkatan Mutu Pendidik ${sekolah};`,
+      `Pertimbangan/Alasan: ${alasan}.`
+    );
+  } else if (input.presetId === 'spt-pendampingan') {
+    dasarList.push(
+      `Program Kesiswaan dan Pembinaan Prestasi Peserta Didik ${sekolah};`,
+      `Pertimbangan/Alasan: ${alasan}.`
+    );
+  } else if (input.presetId === 'spt-pengawas') {
+    dasarList.push(
+      `Ketentuan Tata Kelola Administrasi dan Evaluasi Pendidikan pada ${sekolah};`,
+      `Pertimbangan/Alasan: ${alasan}.`
+    );
+  } else {
+    dasarList.push(
+      `Program Kerja ${sekolah} Tahun Ajaran berjalan;`,
+      `Pertimbangan/Alasan: ${alasan}.`
+    );
+  }
+
+  const untukList: string[] = [
+    `Melaksanakan tugas sebagai perwakilan resmi ${sekolah} untuk ${tujuan.replace(/^[Uu]ntuk\s+/, '')}, dengan alasan ${alasan.charAt(0).toLowerCase() + alasan.slice(1).replace(/\.$/, '')}.`,
+    `Pelaksanaan tugas bertempat di ${tempat}, pada tanggal ${rentangTanggal}, pukul ${waktu}.`,
+    `Segala biaya yang timbul sehubungan dengan pelaksanaan tugas ini dibebankan pada ${sumberBiaya}.`,
+  ];
+
+  if (catatan) {
+    untukList.push(catatan.endsWith('.') ? catatan : `${catatan}.`);
+  }
+
+  untukList.push(laporan.endsWith('.') ? laporan : `${laporan}.`);
+
+  const kalimatPenutup =
+    'Demikian Surat Perintah Tugas ini dibuat untuk dilaksanakan dengan penuh tanggung jawab dan dipergunakan sebagaimana mestinya.';
+
+  return {
+    dasarList,
+    untukList,
+    kalimatPenutup,
+  };
+}
+
+export function createInitialTugasData(
+  school: SchoolConfig,
+  seq = 4
+): TugasData {
+  const baseInput = {
+    presetId: 'spt-dinas-luar' as TugasPresetId,
+    dasarSuratInput:
+      'Surat Undangan Kepala Dinas Pendidikan Kabupaten Jayapura Nomor: 420/214/DISDIK tentang Rapat Koordinasi Implementasi Kurikulum dan Pengelolaan BOSP',
+    alasanPenugasan:
+      'diperlukannya perwakilan resmi sekolah untuk menerima arahan teknis, sinkronisasi data Dapodik, serta penyelarasan program kerja tahun ajaran 2026/2027',
+    tujuanTugas:
+      'mengikuti Rapat Koordinasi Kepala Sekolah, Wakil Kepala Sekolah, dan Operator/Bendahara Tingkat SMP Se-Kabupaten Jayapura',
+    tempatTujuan: 'Aula Dinas Pendidikan Kabupaten Jayapura, Kompleks Perkantoran Gunung Merah Sentani',
+    tanggalMulai: DEFAULT_TODAY,
+    tanggalSelesai: DEFAULT_TODAY,
+    waktuPelaksanaan: '08.30 WIT s.d. Selesai',
+    sumberBiaya: `Dana BOSP ${formatSchoolTitleCase(school.namaSekolah)} Tahun Anggaran berjalan`,
+    kewajibanLaporan:
+      'Melaporkan hasil pelaksanaan tugas secara lisan dan tertulis kepada Kepala Sekolah selambat-lambatnya 2 (dua) hari kerja setelah kegiatan selesai',
+    catatanTambahan:
+      'Membawa dokumen profil sekolah, rekapitulasi RKAS, serta mengenakan pakaian dinas harian yang berlaku.',
+  };
+
+  const narrative = generateTugasNarrative(baseInput, school);
+
+  return {
+    ...baseInput,
+    nomorSurat: buildDefaultNomorSurat('tugas', seq, school, DEFAULT_TODAY),
+    tanggalSurat: DEFAULT_TODAY,
+    penerimaTugas: [
+      {
+        id: 'spt-emp-1',
+        nama: 'Yohanis Suebu, S.Pd',
+        nip: '19790312 200604 1 011',
+        pangkatGolongan: 'Penata Tk. I, III/d',
+        jabatan: 'Wakil Kepala Sekolah Urusan Kurikulum',
+      },
+      {
+        id: 'spt-emp-2',
+        nama: 'Maria Magdalena Wally, S.Pd',
+        nip: '19840721 201001 2 015',
+        pangkatGolongan: 'Penata, III/c',
+        jabatan: 'Bendahara BOS / Guru Bahasa Indonesia',
+      },
+    ],
+    ...narrative,
+    tembusan: [
+      'Kepala Dinas Pendidikan Kabupaten Jayapura',
+      'Arsip Kepegawaian Sekolah',
+    ],
     isManualText: false,
   };
 }

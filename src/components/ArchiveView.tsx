@@ -15,6 +15,7 @@ const TYPE_LABEL: Record<LetterType, string> = {
   sk: 'Surat Keputusan',
   keterangan: 'Surat Keterangan',
   pemberitahuan: 'Surat Pemberitahuan',
+  tugas: 'Surat Perintah Tugas',
 };
 
 export const ArchiveView: React.FC<ArchiveViewProps> = ({
@@ -69,6 +70,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
               ['sk', 'Surat Keputusan'],
               ['keterangan', 'Surat Keterangan'],
               ['pemberitahuan', 'Pemberitahuan'],
+              ['tugas', 'Perintah Tugas'],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -108,7 +110,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           </h2>
           <p className="text-sm text-slate-600 mt-1 max-w-md mx-auto">
             {letters.length === 0
-              ? 'Gunakan tombol "Simpan ke Arsip" di editor surat untuk menyimpan salinan SK, Surat Keterangan, atau Surat Pemberitahuan.'
+              ? 'Gunakan tombol "Simpan Arsip" di editor surat untuk menyimpan salinan SK, Surat Keterangan, Surat Pemberitahuan, atau Surat Perintah Tugas.'
               : 'Coba ubah kata kunci pencarian atau pilih filter jenis surat lainnya.'}
           </p>
           {letters.length === 0 && (

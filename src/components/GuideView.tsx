@@ -25,14 +25,14 @@ export const GuideView: React.FC<GuideViewProps> = ({ onGoToCreate }) => {
         </button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
           <div className="text-xs font-semibold text-slate-500">01. Naskah Penetapan</div>
           <h2 className="text-base font-bold text-slate-900">
             Surat Keputusan (SK)
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Dipakai untuk menetapkan kebijakan mengikat seperti pembagian tugas mengajar guru, panitia ujian/kegiatan, pengangkatan honorer, atau kelulusan siswa. Dilengkapi konsiderans Menimbang, Mengingat, Diktum Kesatu–Keempat, dan Lampiran tabel.
+            Dipakai untuk menetapkan kebijakan mengikat seperti pembagian tugas mengajar guru, Tim BOS, panitia ujian/IHT/field trip, pengangkatan honorer, atau kelulusan siswa. Dilengkapi konsiderans Menimbang, Mengingat, Diktum, dan Lampiran tabel.
           </p>
         </div>
 
@@ -52,7 +52,17 @@ export const GuideView: React.FC<GuideViewProps> = ({ onGoToCreate }) => {
             Surat Pemberitahuan
           </h2>
           <p className="text-sm text-slate-600 leading-relaxed">
-            Dipakai untuk menyampaikan informasi resmi kepada orang tua/wali, komite, atau instansi luar, seperti undangan rapat, jadwal ujian/pembagian rapor, kegiatan sekolah, hingga pemanggilan orang tua.
+            Dipakai untuk menyampaikan informasi resmi kepada orang tua/wali, komite, atau instansi luar, seperti undangan rapat, jadwal ujian/pembagian rapor massal (mail merge), kegiatan sekolah, hingga pemanggilan orang tua.
+          </p>
+        </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2">
+          <div className="text-xs font-semibold text-slate-500">04. Naskah Penugasan</div>
+          <h2 className="text-base font-bold text-slate-900">
+            Surat Perintah Tugas (SPT)
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Dipakai untuk menugaskan satu atau beberapa guru/pegawai melaksanakan dinas luar, diklat/bimtek, pendampingan lomba siswa, atau pengawasan ujian dengan mencantumkan Dasar, Alasan/Pertimbangan penugasan, tujuan, pembiayaan, serta kewajiban pelaporan.
           </p>
         </div>
       </div>
@@ -67,8 +77,12 @@ export const GuideView: React.FC<GuideViewProps> = ({ onGoToCreate }) => {
             <span className="font-mono-tabular text-slate-700">421.3 / [Nomor Urut] / [Jenis] / SMPN7-STN / [Bulan Romawi] / [Tahun]</span>
           </div>
           <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-2">
-            <span className="font-medium text-slate-900">Ukuran Kertas Resmi</span>
-            <span className="text-slate-700">A4 (210 × 297 mm) atau F4 / Folio (215 × 330 mm) — pilih di toolbar pratinjau</span>
+            <span className="font-medium text-slate-900">Ukuran Kertas & Kepadatan GSM</span>
+            <span className="text-slate-700">A4 (210 × 297 mm) atau F4 / Folio (215 × 330 mm) dengan opsi GSM 70% (kompak), 80% (standar), dan 95% (lapang)</span>
+          </div>
+          <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-2">
+            <span className="font-medium text-slate-900">Pencegahan Potong Halaman</span>
+            <span className="text-slate-700">Tabel lampiran mengulang judul kolom di halaman lanjutan (header-group), baris tabel dan blok tanda tangan terlindung agar tidak terbelah</span>
           </div>
           <div className="py-3 flex flex-col sm:flex-row sm:justify-between gap-2">
             <span className="font-medium text-slate-900">Ekspor & Penyuntingan Lanjut</span>

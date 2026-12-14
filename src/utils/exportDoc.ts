@@ -1,10 +1,13 @@
 import {
+  GsmDensity,
   KeteranganData,
   LetterType,
+  PaperSize,
   PemberitahuanData,
   PemberitahuanStudent,
   SKData,
   SchoolConfig,
+  TugasData,
 } from '../types/letter';
 import { formatKepadaUjian } from './studentImport';
 
@@ -65,6 +68,9 @@ export function buildDefaultNomorSurat(
   }
   if (type === 'keterangan') {
     return `421.3/${seq}/KET/${kode}/${monthRoman}/${year}`;
+  }
+  if (type === 'tugas') {
+    return `421.3/${seq}/SPT/${kode}/${monthRoman}/${year}`;
   }
   return `421.3/${seq}/PEM/${kode}/${monthRoman}/${year}`;
 }
@@ -153,52 +159,90 @@ function nl2br(text: string): string {
   return escapeHtml(text).replace(/\n/g, '<br/>');
 }
 
-function renderKopWordHtml(school: SchoolConfig): string {
+function renderKopWordHtml(
+  school: SchoolConfig,
+  gsmDensity: GsmDensity = '95%'
+): string {
+  const isCompact = gsmDensity === '70%';
+  const isMedium = gsmDensity === '80%';
+  const logoWidth = isCompact ? 54 : isMedium ? 60 : 64;
+  const logoHeight = isCompact ? 60 : isMedium ? 68 : 72;
+  const pemerintahSize = isCompact ? '10.5pt' : isMedium ? '11.2pt' : '12pt';
+  const dinasSize = isCompact ? '11pt' : isMedium ? '12pt' : '13pt';
+  const sekolahSize = isCompact ? '13.5pt' : isMedium ? '14.5pt' : '16pt';
+  const alamatSize = isCompact ? '8.5pt' : isMedium ? '9pt' : '9.5pt';
+  const npsnSize = isCompact ? '8pt' : isMedium ? '8.5pt' : '9pt';
+
   return `
-    <table style="width:100%; border-collapse:collapse; border-bottom:3px solid #000000; margin-bottom:2px;">
+    <table style="width:100%; border-collapse:collapse; border-bottom:3px solid #000000; margin-bottom:2px; page-break-inside:avoid;">
       <tr>
         <td style="width:14%; text-align:center; vertical-align:middle; padding-bottom:6px;">
           ${
             school.logoKiriDataUrl
-              ? `<img src="${school.logoKiriDataUrl}" width="64" height="72" style="object-fit:contain;" />`
-              : `<div style="font-size:9pt; font-weight:bold; border:1px solid #444; padding:10px 4px;">LOGO</div>`
+              ? `<img src="${school.logoKiriDataUrl}" width="${logoWidth}" height="${logoHeight}" style="object-fit:contain;" />`
+              : `<div style="font-size:9pt; font-weight:bold; border:1px solid #444; padding:8px 4px;">LOGO</div>`
           }
         </td>
         <td style="text-align:center; vertical-align:middle; padding-bottom:6px;">
-          <div style="font-size:12pt; font-weight:bold; letter-spacing:0.3px;">${escapeHtml(school.pemerintah)}</div>
-          <div style="font-size:13pt; font-weight:bold; letter-spacing:0.3px;">${escapeHtml(school.dinas)}</div>
-          <div style="font-size:16pt; font-weight:bold; letter-spacing:0.5px;">${escapeHtml(school.namaSekolah)}</div>
-          <div style="font-size:9.5pt;">${escapeHtml(school.alamat)}</div>
-          <div style="font-size:9pt;">NPSN: ${escapeHtml(school.npsn)}${school.statusAkreditasi ? ` | ${escapeHtml(school.statusAkreditasi)}` : ''} | ${escapeHtml(school.kontak)}</div>
+          <div style="font-size:${pemerintahSize}; font-weight:bold; letter-spacing:0.3px;">${escapeHtml(school.pemerintah)}</div>
+          <div style="font-size:${dinasSize}; font-weight:bold; letter-spacing:0.3px;">${escapeHtml(school.dinas)}</div>
+          <div style="font-size:${sekolahSize}; font-weight:bold; letter-spacing:0.5px;">${escapeHtml(school.namaSekolah)}</div>
+          <div style="font-size:${alamatSize};">${escapeHtml(school.alamat)}</div>
+          <div style="font-size:${npsnSize};">NPSN: ${escapeHtml(school.npsn)}${school.statusAkreditasi ? ` | ${escapeHtml(school.statusAkreditasi)}` : ''} | ${escapeHtml(school.kontak)}</div>
         </td>
         ${
           school.tampilkanLogoKanan && school.logoKananDataUrl
             ? `<td style="width:14%; text-align:center; vertical-align:middle; padding-bottom:6px;">
-                <img src="${school.logoKananDataUrl}" width="64" height="72" style="object-fit:contain;" />
+                <img src="${school.logoKananDataUrl}" width="${logoWidth}" height="${logoHeight}" style="object-fit:contain;" />
               </td>`
             : `<td style="width:10%;"></td>`
         }
       </tr>
     </table>
-    <div style="border-top:1px solid #000000; margin-bottom:16px;"></div>
+    <div style="border-top:1px solid #000000; margin-bottom:14px;"></div>
   `;
 }
 
 export function exportLetterToWordDoc(
   type: LetterType,
   school: SchoolConfig,
-  data: SKData | KeteranganData | PemberitahuanData
+  data: SKData | KeteranganData | PemberitahuanData | TugasData,
+  paperSize: PaperSize = 'A4',
+  gsmDensity: GsmDensity = '95%'
 ): void {
   let bodyHtml = '';
   let fileName = 'Surat_SMPN7_Sentani.doc';
 
+  const isF4 = paperSize === 'F4';
+  const wordPageSize = isF4 ? '21.5cm 33.0cm' : '21.0cm 29.7cm';
+
+  let bodyFontSize = '11.5pt';
+  let bodyLineHeight = '1.45';
+  let tableFontSize = '10pt';
+  let tableCellPad = '5px 6px';
+  let sigSpacer = '64px';
+
+  if (gsmDensity === '70%') {
+    bodyFontSize = '9.5pt';
+    bodyLineHeight = '1.30';
+    tableFontSize = '8.5pt';
+    tableCellPad = '3px 4px';
+    sigSpacer = '40px';
+  } else if (gsmDensity === '80%') {
+    bodyFontSize = '10.5pt';
+    bodyLineHeight = '1.38';
+    tableFontSize = '9.2pt';
+    tableCellPad = '4px 5px';
+    sigSpacer = '52px';
+  }
+
   if (type === 'sk') {
     const sk = data as SKData;
-    fileName = `SK_${sk.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}.doc`;
+    fileName = `SK_${sk.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
     const menimbangRows = sk.menimbang
       .map(
         (item, idx) => `
-      <tr>
+      <tr style="page-break-inside:avoid;">
         <td style="width:18%; vertical-align:top; padding:2px 0;">${idx === 0 ? 'Menimbang' : ''}</td>
         <td style="width:3%; vertical-align:top; padding:2px 0;">${idx === 0 ? ':' : ''}</td>
         <td style="width:4%; vertical-align:top; padding:2px 0;">${String.fromCharCode(97 + idx)}.</td>
@@ -210,7 +254,7 @@ export function exportLetterToWordDoc(
     const mengingatRows = sk.mengingat
       .map(
         (item, idx) => `
-      <tr>
+      <tr style="page-break-inside:avoid;">
         <td style="width:18%; vertical-align:top; padding:2px 0;">${idx === 0 ? 'Mengingat' : ''}</td>
         <td style="width:3%; vertical-align:top; padding:2px 0;">${idx === 0 ? ':' : ''}</td>
         <td style="width:4%; vertical-align:top; padding:2px 0;">${idx + 1}.</td>
@@ -221,7 +265,7 @@ export function exportLetterToWordDoc(
 
     const memperhatikanRow = sk.memperhatikan.trim()
       ? `
-      <tr>
+      <tr style="page-break-inside:avoid;">
         <td style="width:18%; vertical-align:top; padding:4px 0 2px;">Memperhatikan</td>
         <td style="width:3%; vertical-align:top; padding:4px 0 2px;">:</td>
         <td colspan="2" style="vertical-align:top; text-align:justify; padding:4px 0 2px;">${escapeHtml(sk.memperhatikan)}</td>
@@ -231,7 +275,7 @@ export function exportLetterToWordDoc(
     const diktumRows = sk.diktum
       .map(
         (d) => `
-      <tr>
+      <tr style="page-break-inside:avoid;">
         <td style="width:18%; vertical-align:top; padding:4px 0; font-weight:bold;">${escapeHtml(d.label)}</td>
         <td style="width:3%; vertical-align:top; padding:4px 0;">:</td>
         <td style="vertical-align:top; text-align:justify; padding:4px 0;">${nl2br(d.isi)}</td>
@@ -242,7 +286,7 @@ export function exportLetterToWordDoc(
     const tembusanHtml =
       sk.tembusan.filter((t) => t.trim()).length > 0
         ? `
-      <div style="margin-top:20px; font-size:10.5pt;">
+      <div style="margin-top:20px; font-size:${tableFontSize}; page-break-inside:avoid;">
         <div style="font-weight:bold; text-decoration:underline;">Tembusan disampaikan kepada Yth.:</div>
         <ol style="margin:4px 0 0 18px; padding:0;">
           ${sk.tembusan
@@ -257,12 +301,12 @@ export function exportLetterToWordDoc(
       sk.sertakanLampiran && sk.barisLampiran.length > 0
         ? `
       <br clear="all" style="page-break-before:always" />
-      <div style="font-size:11pt;">
-        <table style="width:100%; margin-bottom:12px;">
+      <div style="font-size:${bodyFontSize};">
+        <table style="width:100%; margin-bottom:12px; page-break-inside:avoid;">
           <tr>
             <td style="width:38%;"></td>
             <td>
-              <table style="width:100%; border-collapse:collapse; font-size:10.5pt;">
+              <table style="width:100%; border-collapse:collapse; font-size:${tableFontSize};">
                 <tr>
                   <td style="width:88px; vertical-align:top; font-weight:bold;">LAMPIRAN</td>
                   <td style="width:12px; vertical-align:top; font-weight:bold;">:</td>
@@ -282,12 +326,12 @@ export function exportLetterToWordDoc(
             </td>
           </tr>
         </table>
-        <div style="text-align:center; font-weight:bold; margin:14px 0; text-transform:uppercase;">
+        <div style="text-align:center; font-weight:bold; margin:14px 0; text-transform:uppercase; page-break-inside:avoid;">
           ${nl2br(sk.judulLampiran)}
         </div>
-        <table style="width:100%; border-collapse:collapse; font-size:10pt;" border="1">
-          <thead>
-            <tr style="background:#f2f2f2;">
+        <table style="width:100%; border-collapse:collapse; font-size:${tableFontSize}; page-break-inside:auto;" border="1">
+          <thead style="display:table-header-group;">
+            <tr style="background:#f2f2f2; page-break-inside:avoid;">
               <th style="padding:6px; width:1%; white-space:nowrap; text-align:center;">No</th>
               <th style="padding:6px; width:1%; white-space:nowrap; text-align:left;">${escapeHtml(sk.kolomLampiran[0] || 'Nama / NIP')}</th>
               <th style="padding:6px; width:${sk.kolomLampiran.length >= 4 ? '18%' : 'auto'}; text-align:left;">${escapeHtml(sk.kolomLampiran[1] || '')}</th>
@@ -304,25 +348,25 @@ export function exportLetterToWordDoc(
                     ? `<ol style="margin:0; padding-left:18px;">${items.map((it) => `<li>${escapeHtml(it)}</li>`).join('')}</ol>`
                     : escapeHtml(items[0] || '');
                 return `
-              <tr>
-                <td style="padding:5px 6px; width:1%; white-space:nowrap; text-align:center; vertical-align:top;">${idx + 1}</td>
-                <td style="padding:5px 8px; width:1%; vertical-align:top; white-space:nowrap;">${nl2br(r.col1)}</td>
-                <td style="padding:5px 8px; width:${sk.kolomLampiran.length >= 4 ? '18%' : 'auto'}; vertical-align:top;">${nl2br(r.col2)}</td>
-                <td style="padding:5px 8px; width:${sk.kolomLampiran.length >= 4 ? '22%' : '27%'}; vertical-align:top;">${col3Html}</td>
-                ${sk.kolomLampiran.length >= 4 ? `<td style="padding:5px 8px; vertical-align:top;">${nl2br(r.col4 || '')}</td>` : ''}
+              <tr style="page-break-inside:avoid;">
+                <td style="padding:${tableCellPad}; width:1%; white-space:nowrap; text-align:center; vertical-align:top;">${idx + 1}</td>
+                <td style="padding:${tableCellPad}; width:1%; vertical-align:top; white-space:nowrap;">${nl2br(r.col1)}</td>
+                <td style="padding:${tableCellPad}; width:${sk.kolomLampiran.length >= 4 ? '18%' : 'auto'}; vertical-align:top;">${nl2br(r.col2)}</td>
+                <td style="padding:${tableCellPad}; width:${sk.kolomLampiran.length >= 4 ? '22%' : '27%'}; vertical-align:top;">${col3Html}</td>
+                ${sk.kolomLampiran.length >= 4 ? `<td style="padding:${tableCellPad}; vertical-align:top;">${nl2br(r.col4 || '')}</td>` : ''}
               </tr>`;
               })
               .join('')}
           </tbody>
         </table>
-        <table style="width:100%; margin-top:28px;">
+        <table style="width:100%; margin-top:28px; page-break-inside:avoid;">
           <tr>
             <td style="width:55%;"></td>
             <td>
               <div>Ditetapkan di : ${escapeHtml(school.kotaSurat)}</div>
               <div>Pada tanggal : ${escapeHtml(formatIndonesianDate(sk.tanggalSurat))}</div>
               <div style="margin-top:6px;">Kepala ${escapeHtml(school.namaSekolah)},</div>
-              <br/><br/><br/>
+              <div style="height:${sigSpacer};"></div>
               <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
               <div>NIP. ${escapeHtml(school.nipKepalaSekolah)}</div>
             </td>
@@ -332,36 +376,36 @@ export function exportLetterToWordDoc(
         : '';
 
     bodyHtml = `
-      ${renderKopWordHtml(school)}
-      <div style="text-align:center; margin-bottom:14px;">
-        <div style="font-weight:bold; font-size:12pt;">KEPUTUSAN KEPALA ${escapeHtml(school.namaSekolah)}</div>
-        <div style="font-weight:bold; font-size:11.5pt;">NOMOR: ${escapeHtml(sk.nomorSurat)}</div>
+      ${renderKopWordHtml(school, gsmDensity)}
+      <div style="text-align:center; margin-bottom:14px; page-break-inside:avoid;">
+        <div style="font-weight:bold; font-size:${bodyFontSize};">KEPUTUSAN KEPALA ${escapeHtml(school.namaSekolah)}</div>
+        <div style="font-weight:bold; font-size:${bodyFontSize};">NOMOR: ${escapeHtml(sk.nomorSurat)}</div>
         <div style="margin-top:8px; font-weight:bold;">TENTANG</div>
         <div style="font-weight:bold; text-transform:uppercase; margin-top:2px;">${escapeHtml(sk.tentang)}</div>
         <div style="margin-top:10px; font-weight:bold;">KEPALA ${escapeHtml(school.namaSekolah)}</div>
       </div>
-      <table style="width:100%; border-collapse:collapse; font-size:11.5pt;">
+      <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:auto;">
         ${menimbangRows}
         ${mengingatRows}
         ${memperhatikanRow}
       </table>
-      <div style="text-align:center; font-weight:bold; margin:14px 0 8px;">MEMUTUSKAN:</div>
-      <table style="width:100%; border-collapse:collapse; font-size:11.5pt;">
-        <tr>
+      <div style="text-align:center; font-weight:bold; margin:14px 0 8px; page-break-inside:avoid;">MEMUTUSKAN:</div>
+      <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:auto;">
+        <tr style="page-break-inside:avoid;">
           <td style="width:18%; vertical-align:top; padding:4px 0; font-weight:bold;">Menetapkan</td>
           <td style="width:3%; vertical-align:top; padding:4px 0;">:</td>
           <td style="vertical-align:top; text-align:justify; padding:4px 0; font-weight:bold;">KEPUTUSAN KEPALA ${escapeHtml(school.namaSekolah)} TENTANG ${escapeHtml(sk.tentang.toUpperCase())}.</td>
         </tr>
         ${diktumRows}
       </table>
-      <table style="width:100%; margin-top:26px; font-size:11.5pt;">
+      <table style="width:100%; margin-top:26px; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr>
           <td style="width:55%;"></td>
           <td>
             <div>Ditetapkan di : ${escapeHtml(school.kotaSurat)}</div>
             <div style="border-bottom:1px solid #000; padding-bottom:2px; display:inline-block;">Pada tanggal : ${escapeHtml(formatIndonesianDate(sk.tanggalSurat))}</div>
             <div style="margin-top:8px;">Kepala Sekolah,</div>
-            <br/><br/><br/>
+            <div style="height:${sigSpacer};"></div>
             <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
             <div>${escapeHtml(school.pangkatKepalaSekolah)}</div>
             <div>NIP. ${escapeHtml(school.nipKepalaSekolah)}</div>
@@ -373,23 +417,23 @@ export function exportLetterToWordDoc(
     `;
   } else if (type === 'keterangan') {
     const ket = data as KeteranganData;
-    fileName = `Surat_Keterangan_${ket.namaSubjek.replace(/\s+/g, '_') || 'SMPN7'}.doc`;
+    fileName = `Surat_Keterangan_${ket.namaSubjek.replace(/\s+/g, '_') || 'SMPN7'}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
     const isSiswa = ket.kategoriSubjek === 'siswa';
     bodyHtml = `
-      ${renderKopWordHtml(school)}
-      <div style="text-align:center; margin-bottom:18px;">
-        <div style="font-weight:bold; font-size:13pt; text-decoration:underline;">SURAT KETERANGAN</div>
-        <div style="font-size:11.5pt; margin-top:2px;">Nomor: ${escapeHtml(ket.nomorSurat)}</div>
+      ${renderKopWordHtml(school, gsmDensity)}
+      <div style="text-align:center; margin-bottom:18px; page-break-inside:avoid;">
+        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline;">SURAT KETERANGAN</div>
+        <div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(ket.nomorSurat)}</div>
       </div>
       <p style="text-align:justify; text-indent:32px; margin-bottom:10px;">${nl2br(ket.kalimatPembuka)}</p>
-      <table style="width:100%; margin:0 0 12px 32px; border-collapse:collapse; font-size:11.5pt;">
+      <table style="width:100%; margin:0 0 12px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr><td style="width:32%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(school.namaKepalaSekolah)}</td></tr>
         <tr><td style="padding:2px 0;">NIP</td><td>:</td><td>${escapeHtml(school.nipKepalaSekolah)}</td></tr>
         <tr><td style="padding:2px 0;">Pangkat / Golongan</td><td>:</td><td>${escapeHtml(school.pangkatKepalaSekolah)}</td></tr>
         <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>Kepala ${escapeHtml(school.namaSekolah)}</td></tr>
       </table>
       <p style="text-align:justify; margin-bottom:10px;">Dengan ini menerangkan dengan sebenarnya bahwa:</p>
-      <table style="width:100%; margin:0 0 14px 32px; border-collapse:collapse; font-size:11.5pt;">
+      <table style="width:100%; margin:0 0 14px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr><td style="width:32%; padding:2px 0;">Nama Lengkap</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(ket.namaSubjek)}</td></tr>
         <tr><td style="padding:2px 0;">${isSiswa ? 'NIS / NISN' : 'NIP / NUPTK'}</td><td>:</td><td>${escapeHtml(ket.nomorInduk)}</td></tr>
         <tr><td style="padding:2px 0;">Tempat, Tanggal Lahir</td><td>:</td><td>${escapeHtml(ket.tempatTanggalLahir)}</td></tr>
@@ -400,13 +444,13 @@ export function exportLetterToWordDoc(
       </table>
       <p style="text-align:justify; text-indent:32px; margin-bottom:12px;">${nl2br(ket.isiKeterangan)}</p>
       <p style="text-align:justify; text-indent:32px; margin-bottom:24px;">${nl2br(ket.kalimatPenutup)}</p>
-      <table style="width:100%; font-size:11.5pt;">
+      <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr>
           <td style="width:55%;"></td>
           <td>
             <div>${escapeHtml(school.kotaSurat)}, ${escapeHtml(formatIndonesianDate(ket.tanggalSurat))}</div>
             <div>Kepala Sekolah,</div>
-            <br/><br/><br/>
+            <div style="height:${sigSpacer};"></div>
             <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
             <div>${escapeHtml(school.pangkatKepalaSekolah)}</div>
             <div>NIP. ${escapeHtml(school.nipKepalaSekolah)}</div>
@@ -414,10 +458,111 @@ export function exportLetterToWordDoc(
         </tr>
       </table>
     `;
-  } else {
+  } else if (type === 'pemberitahuan') {
     const pem = data as PemberitahuanData;
-    fileName = `Surat_Pemberitahuan_${pem.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}.doc`;
-    bodyHtml = renderPemberitahuanBodyHtml(school, pem);
+    fileName = `Surat_Pemberitahuan_${pem.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
+    bodyHtml = renderPemberitahuanBodyHtml(school, pem, undefined, gsmDensity);
+  } else {
+    const tugas = data as TugasData;
+    fileName = `Surat_Perintah_Tugas_${tugas.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
+
+    const dasarRows = tugas.dasarList
+      .filter((d) => d.trim())
+      .map(
+        (item, idx) => `
+      <tr style="page-break-inside:avoid;">
+        <td style="width:15%; vertical-align:top; padding:2px 0; font-weight:bold;">${idx === 0 ? 'Dasar' : ''}</td>
+        <td style="width:3%; vertical-align:top; padding:2px 0;">${idx === 0 ? ':' : ''}</td>
+        <td style="width:4%; vertical-align:top; padding:2px 0;">${idx + 1}.</td>
+        <td style="vertical-align:top; text-align:justify; padding:2px 0;">${escapeHtml(item)}</td>
+      </tr>`
+      )
+      .join('');
+
+    const multiAssignees = tugas.penerimaTugas.length > 1;
+    const kepadaRows = tugas.penerimaTugas
+      .map(
+        (emp, idx) => `
+      <tr style="page-break-inside:avoid;">
+        <td style="width:15%; vertical-align:top; padding:3px 0; font-weight:bold;">${idx === 0 ? 'Kepada' : ''}</td>
+        <td style="width:3%; vertical-align:top; padding:3px 0;">${idx === 0 ? ':' : ''}</td>
+        ${multiAssignees ? `<td style="width:4%; vertical-align:top; padding:3px 0;">${idx + 1}.</td>` : ''}
+        <td style="vertical-align:top; padding:3px 0;">
+          <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize};">
+            <tr><td style="width:28%; padding:1px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(emp.nama || '-')}</td></tr>
+            <tr><td style="padding:1px 0; vertical-align:top;">NIP / NUPTK</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(emp.nip || '-')}</td></tr>
+            <tr><td style="padding:1px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(emp.pangkatGolongan || '-')}</td></tr>
+            <tr><td style="padding:1px 0 6px; vertical-align:top;">Jabatan</td><td style="vertical-align:top;">:</td><td style="padding-bottom:6px; vertical-align:top;">${escapeHtml(emp.jabatan || '-')}</td></tr>
+          </table>
+        </td>
+      </tr>`
+      )
+      .join('');
+
+    const untukRows = tugas.untukList
+      .filter((u) => u.trim())
+      .map(
+        (item, idx) => `
+      <tr style="page-break-inside:avoid;">
+        <td style="width:15%; vertical-align:top; padding:2px 0; font-weight:bold;">${idx === 0 ? 'Untuk' : ''}</td>
+        <td style="width:3%; vertical-align:top; padding:2px 0;">${idx === 0 ? ':' : ''}</td>
+        <td style="width:4%; vertical-align:top; padding:2px 0;">${idx + 1}.</td>
+        <td style="vertical-align:top; text-align:justify; padding:2px 0;">${escapeHtml(item)}</td>
+      </tr>`
+      )
+      .join('');
+
+    const tembusanHtml =
+      tugas.tembusan.filter((t) => t.trim()).length > 0
+        ? `
+      <div style="margin-top:20px; font-size:${tableFontSize}; page-break-inside:avoid;">
+        <div style="text-decoration:underline;">Tembusan disampaikan kepada Yth.:</div>
+        <ol style="margin:4px 0 0 18px; padding:0;">
+          ${tugas.tembusan
+            .filter((t) => t.trim())
+            .map((t) => `<li>${escapeHtml(t)}</li>`)
+            .join('')}
+        </ol>
+      </div>`
+        : '';
+
+    bodyHtml = `
+      ${renderKopWordHtml(school, gsmDensity)}
+      <div style="text-align:center; margin-bottom:16px; page-break-inside:avoid;">
+        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline; text-transform:uppercase;">SURAT PERINTAH TUGAS</div>
+        <div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(tugas.nomorSurat)}</div>
+      </div>
+      <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; margin-bottom:10px; page-break-inside:auto;">
+        ${dasarRows}
+      </table>
+      <div style="text-align:center; font-weight:bold; margin:14px 0 10px; page-break-inside:avoid;">MEMERINTAHKAN :</div>
+      <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; margin-bottom:12px; page-break-inside:auto;">
+        ${kepadaRows}
+      </table>
+      <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; margin-bottom:14px; page-break-inside:auto;">
+        ${untukRows}
+      </table>
+      ${
+        tugas.kalimatPenutup
+          ? `<p style="text-align:justify; text-indent:32px; margin-bottom:22px;">${nl2br(tugas.kalimatPenutup)}</p>`
+          : ''
+      }
+      <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
+        <tr>
+          <td style="width:55%;"></td>
+          <td>
+            <div>Ditetapkan di : ${escapeHtml(school.kotaSurat)}</div>
+            <div style="border-bottom:1px solid #000; padding-bottom:2px; display:inline-block;">Pada tanggal : ${escapeHtml(formatIndonesianDate(tugas.tanggalSurat))}</div>
+            <div style="margin-top:8px;">Kepala Sekolah,</div>
+            <div style="height:${sigSpacer};"></div>
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
+            ${school.pangkatKepalaSekolah ? `<div>${escapeHtml(school.pangkatKepalaSekolah)}</div>` : ''}
+            <div>NIP. ${escapeHtml(school.nipKepalaSekolah)}</div>
+          </td>
+        </tr>
+      </table>
+      ${tembusanHtml}
+    `;
   }
 
   const fullHtml = `
@@ -426,8 +571,32 @@ export function exportLetterToWordDoc(
         <meta charset="utf-8" />
         <title>Dokumen Resmi ${escapeHtml(school.namaSekolah)}</title>
         <style>
-          @page { size: A4; margin: 1.8cm 2cm 1.6cm 2cm; }
-          body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
+          @page {
+            size: ${wordPageSize};
+            margin: 1.8cm 2cm 1.6cm 2cm;
+            mso-page-orientation: portrait;
+          }
+          body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: ${bodyFontSize};
+            line-height: ${bodyLineHeight};
+            color: #000;
+          }
+          table {
+            page-break-inside: auto;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tr {
+            page-break-inside: avoid;
+          }
+          td, th {
+            page-break-inside: avoid;
+          }
+          .signature-block, .keep-together {
+            page-break-inside: avoid;
+          }
         </style>
       </head>
       <body>${bodyHtml}</body>
@@ -461,16 +630,24 @@ function renderKepadaWordHtml(kepada: string): string {
 function renderPemberitahuanBodyHtml(
   school: SchoolConfig,
   pem: PemberitahuanData,
-  overrideKepada?: string
+  overrideKepada?: string,
+  gsmDensity: GsmDensity = '95%'
 ): string {
   const kepada = overrideKepada ?? pem.kepadaYth;
   const kepalaSchoolName = resolvePemberitahuanSchoolName(
     school.namaSekolah,
     pem.tempat
   );
+
+  const isCompact = gsmDensity === '70%';
+  const isMedium = gsmDensity === '80%';
+  const bodyFontSize = isCompact ? '9.5pt' : isMedium ? '10.5pt' : '11.5pt';
+  const tableFontSize = isCompact ? '8.5pt' : isMedium ? '9.2pt' : '10.5pt';
+  const sigSpacer = isCompact ? '42px' : isMedium ? '52px' : '64px';
+
   const detailTable = pem.sertakanTabelDetail
     ? `
-      <table style="width:100%; margin:8px 0 12px 32px; border-collapse:collapse; font-size:11.5pt;">
+      <table style="width:100%; margin:8px 0 12px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
         ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
         ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.waktu)}</td></tr>` : ''}
         ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.tempat)}</td></tr>` : ''}
@@ -481,7 +658,7 @@ function renderPemberitahuanBodyHtml(
   const tembusanHtml =
     pem.tembusan.filter((t) => t.trim()).length > 0
       ? `
-      <div style="margin-top:20px; font-size:10.5pt;">
+      <div style="margin-top:20px; font-size:${tableFontSize}; page-break-inside:avoid;">
         <div style="text-decoration:underline;">Tembusan Yth :</div>
         <ol style="margin:4px 0 0 18px; padding:0;">
           ${pem.tembusan
@@ -493,8 +670,8 @@ function renderPemberitahuanBodyHtml(
       : '';
 
   return `
-      ${renderKopWordHtml(school)}
-      <table style="width:100%; margin-bottom:16px; border-collapse:collapse; font-size:11.5pt;">
+      ${renderKopWordHtml(school, gsmDensity)}
+      <table style="width:100%; margin-bottom:16px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr>
           <td style="width:62%; vertical-align:top;">
             <table style="border-collapse:collapse;">
@@ -516,13 +693,13 @@ function renderPemberitahuanBodyHtml(
       ${detailTable}
       <p style="text-align:justify; text-indent:32px; margin-bottom:10px;">${nl2br(pem.paragrafIsi)}</p>
       <p style="text-align:justify; text-indent:32px; margin-bottom:24px;">${nl2br(pem.paragrafPenutup)}</p>
-      <table style="width:100%; font-size:11.5pt;">
+      <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr>
           <td style="width:55%;"></td>
           <td>
             <div>${escapeHtml(school.kotaSurat)}, ${escapeHtml(formatIndonesianDate(pem.tanggalSurat))}</div>
             <div>Kepala ${escapeHtml(kepalaSchoolName)},</div>
-            <br/><br/><br/>
+            <div style="height:${sigSpacer};"></div>
             <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(school.namaKepalaSekolah)}</div>
             <div>${escapeHtml(school.pangkatKepalaSekolah)}</div>
             <div>NIP. ${escapeHtml(school.nipKepalaSekolah)}</div>
@@ -536,11 +713,27 @@ function renderPemberitahuanBodyHtml(
 export function exportBatchPemberitahuanToWordDoc(
   school: SchoolConfig,
   pem: PemberitahuanData,
-  students: PemberitahuanStudent[]
+  students: PemberitahuanStudent[],
+  paperSize: PaperSize = 'A4',
+  gsmDensity: GsmDensity = '95%'
 ): void {
   if (students.length === 0) {
-    exportLetterToWordDoc('pemberitahuan', school, pem);
+    exportLetterToWordDoc('pemberitahuan', school, pem, paperSize, gsmDensity);
     return;
+  }
+
+  const isF4 = paperSize === 'F4';
+  const wordPageSize = isF4 ? '21.5cm 33.0cm' : '21.0cm 29.7cm';
+
+  let bodyFontSize = '11.5pt';
+  let bodyLineHeight = '1.45';
+
+  if (gsmDensity === '70%') {
+    bodyFontSize = '9.5pt';
+    bodyLineHeight = '1.30';
+  } else if (gsmDensity === '80%') {
+    bodyFontSize = '10.5pt';
+    bodyLineHeight = '1.38';
   }
 
   const pagesHtml = students
@@ -550,7 +743,8 @@ export function exportBatchPemberitahuanToWordDoc(
       return `${pageBreak}${renderPemberitahuanBodyHtml(
         school,
         pem,
-        formatKepadaUjian(student.nama, student.kelas)
+        formatKepadaUjian(student.nama, student.kelas),
+        gsmDensity
       )}`;
     })
     .join('');
@@ -561,15 +755,39 @@ export function exportBatchPemberitahuanToWordDoc(
         <meta charset="utf-8" />
         <title>Surat Pemberitahuan Siswa ${escapeHtml(school.namaSekolah)}</title>
         <style>
-          @page { size: A4; margin: 1.8cm 2cm 1.6cm 2cm; }
-          body { font-family: 'Times New Roman', Times, serif; font-size: 11.5pt; line-height: 1.45; color: #000; }
+          @page {
+            size: ${wordPageSize};
+            margin: 1.8cm 2cm 1.6cm 2cm;
+            mso-page-orientation: portrait;
+          }
+          body {
+            font-family: 'Times New Roman', Times, serif;
+            font-size: ${bodyFontSize};
+            line-height: ${bodyLineHeight};
+            color: #000;
+          }
+          table {
+            page-break-inside: auto;
+          }
+          thead {
+            display: table-header-group;
+          }
+          tr {
+            page-break-inside: avoid;
+          }
+          td, th {
+            page-break-inside: avoid;
+          }
+          .signature-block, .keep-together {
+            page-break-inside: avoid;
+          }
         </style>
       </head>
       <body>${pagesHtml}</body>
     </html>
   `;
 
-  const fileName = `Surat_Pemberitahuan_Rapor_Ujian_${students.length}_Siswa.doc`;
+  const fileName = `Surat_Pemberitahuan_Rapor_Ujian_${students.length}_Siswa_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
   const blob = new Blob(['\ufeff', fullHtml], { type: 'application/msword' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -584,7 +802,7 @@ export function exportBatchPemberitahuanToWordDoc(
 export function buildPlainTextLetter(
   type: LetterType,
   school: SchoolConfig,
-  data: SKData | KeteranganData | PemberitahuanData
+  data: SKData | KeteranganData | PemberitahuanData | TugasData
 ): string {
   const header = `${school.pemerintah}\n${school.dinas}\n${school.namaSekolah}\n${school.alamat}\nNPSN: ${school.npsn} | ${school.kontak}\n${'='.repeat(64)}\n\n`;
 
@@ -612,6 +830,32 @@ export function buildPlainTextLetter(
     const ket = data as KeteranganData;
     const isSiswa = ket.kategoriSubjek === 'siswa';
     return `${header}SURAT KETERANGAN\nNomor: ${ket.nomorSurat}\n\n${ket.kalimatPembuka}\nNama: ${school.namaKepalaSekolah}\nNIP: ${school.nipKepalaSekolah}\nJabatan: Kepala ${school.namaSekolah}\n\nMenerangkan bahwa:\nNama: ${ket.namaSubjek}\n${isSiswa ? 'NIS/NISN' : 'NIP/NUPTK'}: ${ket.nomorInduk}\nTTL: ${ket.tempatTanggalLahir}\nJenis Kelamin: ${ket.jenisKelamin}\n${isSiswa ? 'Kelas' : 'Jabatan'}: ${ket.kelasAtauJabatan}\nAlamat: ${ket.alamatSubjek}\n\n${ket.isiKeterangan}\n\n${ket.kalimatPenutup}\n\n${school.kotaSurat}, ${formatIndonesianDate(ket.tanggalSurat)}\nKepala Sekolah,\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}`;
+  }
+
+  if (type === 'tugas') {
+    const tugas = data as TugasData;
+    const dasarText = tugas.dasarList
+      .filter((d) => d.trim())
+      .map((d, i) => `   ${i + 1}. ${d}`)
+      .join('\n');
+    const kepadaText = tugas.penerimaTugas
+      .map(
+        (emp, i) =>
+          `   ${tugas.penerimaTugas.length > 1 ? `${i + 1}. ` : ''}Nama: ${emp.nama}\n      NIP/NUPTK: ${emp.nip || '-'}\n      Pangkat/Gol: ${emp.pangkatGolongan || '-'}\n      Jabatan: ${emp.jabatan || '-'}`
+      )
+      .join('\n\n');
+    const untukText = tugas.untukList
+      .filter((u) => u.trim())
+      .map((u, i) => `   ${i + 1}. ${u}`)
+      .join('\n');
+    const tembusanText =
+      tugas.tembusan.filter((t) => t.trim()).length > 0
+        ? `\n\nTembusan disampaikan kepada Yth.:\n${tugas.tembusan
+            .filter((t) => t.trim())
+            .map((t, i) => `   ${i + 1}. ${t}`)
+            .join('\n')}`
+        : '';
+    return `${header}SURAT PERINTAH TUGAS\nNomor: ${tugas.nomorSurat}\n\nDasar:\n${dasarText}\n\nMEMERINTAHKAN :\n\nKepada:\n${kepadaText}\n\nUntuk:\n${untukText}\n\n${tugas.kalimatPenutup}\n\nDitetapkan di: ${school.kotaSurat}\nPada tanggal: ${formatIndonesianDate(tugas.tanggalSurat)}\nKepala Sekolah,\n\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}${tembusanText}`;
   }
 
   const pem = data as PemberitahuanData;

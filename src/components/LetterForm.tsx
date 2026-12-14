@@ -14,9 +14,11 @@ import {
   KETERANGAN_PRESETS,
   PEMBERITAHUAN_PRESETS,
   SK_PRESETS,
+  TUGAS_PRESETS,
   generateKeteranganNarrative,
   generatePemberitahuanNarrative,
   generateSKNarrative,
+  generateTugasNarrative,
 } from '../data/presets';
 import {
   KeteranganData,
@@ -27,10 +29,14 @@ import {
   SKData,
   SKPresetId,
   SchoolConfig,
+  TugasAssignee,
+  TugasData,
+  TugasPresetId,
 } from '../types/letter';
 import {
   buildDefaultNomorSurat,
   exportBatchPemberitahuanToWordDoc,
+  formatSchoolTitleCase,
   resolvePemberitahuanSchoolName,
 } from '../utils/exportDoc';
 import {
@@ -50,6 +56,8 @@ interface LetterFormProps {
   onChangeKeterangan: (next: KeteranganData) => void;
   pemberitahuan: PemberitahuanData;
   onChangePemberitahuan: (next: PemberitahuanData) => void;
+  tugas: TugasData;
+  onChangeTugas: (next: TugasData) => void;
   nextSequence: number;
   onPrintAllStudents?: () => void;
 }
@@ -69,6 +77,8 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   onChangeKeterangan,
   pemberitahuan,
   onChangePemberitahuan,
+  tugas,
+  onChangeTugas,
   nextSequence,
   onPrintAllStudents,
 }) => {
@@ -642,6 +652,154 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     });
   };
 
+  // === Surat Perintah Tugas Handlers ===
+  const updateTugasField = <K extends keyof TugasData>(
+    key: K,
+    value: TugasData[K],
+    forceRegenerate = false
+  ) => {
+    const updated: TugasData = { ...tugas, [key]: value };
+    if (!updated.isManualText || forceRegenerate) {
+      const narrative = generateTugasNarrative(updated, school);
+      updated.dasarList = narrative.dasarList;
+      updated.untukList = narrative.untukList;
+      updated.kalimatPenutup = narrative.kalimatPenutup;
+    }
+    onChangeTugas(updated);
+  };
+
+  const handleTugasPresetChange = (presetId: TugasPresetId) => {
+    const sekolah = formatSchoolTitleCase(school.namaSekolah);
+    let defaults: Partial<TugasData> = {};
+
+    if (presetId === 'spt-dinas-luar') {
+      defaults = {
+        dasarSuratInput:
+          'Surat Undangan Kepala Dinas Pendidikan Kabupaten Jayapura Nomor: 420/214/DISDIK tentang Rapat Koordinasi Implementasi Kurikulum dan Pengelolaan BOSP',
+        alasanPenugasan:
+          'diperlukannya perwakilan resmi sekolah untuk menerima arahan teknis, sinkronisasi data Dapodik, serta penyelarasan program kerja tahun ajaran berjalan',
+        tujuanTugas:
+          'mengikuti Rapat Koordinasi Kepala Sekolah, Wakil Kepala Sekolah, dan Bendahara Tingkat SMP Se-Kabupaten Jayapura',
+        tempatTujuan:
+          'Aula Dinas Pendidikan Kabupaten Jayapura, Kompleks Perkantoran Gunung Merah Sentani',
+        waktuPelaksanaan: '08.30 WIT s.d. Selesai',
+        sumberBiaya: `Dana BOSP ${sekolah} Tahun Anggaran berjalan`,
+        catatanTambahan:
+          'Membawa dokumen profil sekolah, rekapitulasi RKAS, serta mengenakan pakaian dinas harian yang berlaku.',
+      };
+    } else if (presetId === 'spt-diklat') {
+      defaults = {
+        dasarSuratInput:
+          'Surat Pemberitahuan Balai Guru Penggerak / Dinas Pendidikan tentang Pelaksanaan Bimbingan Teknis (Bimtek) Peningkatan Kompetensi Guru',
+        alasanPenugasan:
+          'perlunya peningkatan kapasitas pedagogik, penguasaan modul ajar Kurikulum Merdeka, serta pengimbasan materi pelatihan bagi rekan sejawat di sekolah',
+        tujuanTugas:
+          'mengikuti kegiatan Bimbingan Teknis / Workshop Peningkatan Kompetensi Pendidik dan Implementasi Pembelajaran Berdiferensiasi',
+        tempatTujuan: 'Hotel Grand Allison Sentani / Aula LPMP Papua',
+        waktuPelaksanaan: '08.00 WIT s.d. 16.00 WIT',
+        sumberBiaya: `Dana BOSP ${sekolah} Komponen Pengembangan Profesi Pendidik dan Tenaga Kependidikan`,
+        catatanTambahan:
+          'Membawa laptop, perangkat pembelajaran mata pelajaran masing-masing, serta melakukan pengimbasan kepada Dewan Guru setelah kegiatan.',
+      };
+    } else if (presetId === 'spt-pendampingan') {
+      defaults = {
+        dasarSuratInput:
+          'Surat Edaran Panitia Penyelenggara Lomba / Kompetisi Pelajar Tingkat Kabupaten Jayapura',
+        alasanPenugasan:
+          'menjamin pendampingan, pembinaan teknis, koordinasi administrasi peserta, serta keamanan dan keselamatan peserta didik selama mengikuti lomba di luar sekolah',
+        tujuanTugas:
+          'mendampingi dan membimbing kontingen peserta didik dalam ajang Olimpiade Sains Nasional (OSN) / O2SN / FLS2N Tingkat Kabupaten Jayapura',
+        tempatTujuan: 'Gedung Olahraga / Dinas Pendidikan Kabupaten Jayapura',
+        waktuPelaksanaan: '07.30 WIT s.d. Selesai',
+        sumberBiaya: `Dana BOSP ${sekolah} Bidang Pengembangan Ekstrakurikuler dan Prestasi Peserta Didik`,
+        catatanTambahan:
+          'Memastikan kelengkapan berkas registrasi peserta, surat izin orang tua, serta pendampingan kepulangan siswa dengan selamat.',
+      };
+    } else if (presetId === 'spt-pengawas') {
+      defaults = {
+        dasarSuratInput:
+          'Surat Tugas MKKS Rayon / Dinas Pendidikan Kabupaten Jayapura tentang Pengawasan Silang dan Verifikasi Pelaksanaan Asesmen Sekolah',
+        alasanPenugasan:
+          'menjaga objektivitas, ketertiban, akuntabilitas, serta kelancaran pelaksanaan pengawasan silang dan verifikasi administrasi pendidikan antar satuan pendidikan',
+        tujuanTugas:
+          'melaksanakan tugas sebagai Pengawas Ruang Silang / Petugas Verifikasi Berkas Administrasi Pendidikan',
+        tempatTujuan: 'SMP Negeri Mitra Rayon Sentani, Kabupaten Jayapura',
+        waktuPelaksanaan: '07.30 WIT s.d. 12.30 WIT',
+        sumberBiaya: `Dana BOSP ${sekolah} Tahun Anggaran berjalan`,
+        catatanTambahan:
+          'Menjaga kerahasiaan dokumen soal/berita acara dan hadir 30 menit sebelum pelaksanaan dimulai.',
+      };
+    } else {
+      defaults = {
+        dasarSuratInput: `Program Kerja ${sekolah} Tahun Ajaran berjalan`,
+        alasanPenugasan:
+          'memenuhi kebutuhan operasional sekolah dan memastikan kelancaran pelaksanaan tugas kedinasan secara tertib dan akuntabel',
+        tujuanTugas:
+          'melaksanakan tugas khusus kedinasan sesuai arahan pimpinan sekolah',
+        tempatTujuan: 'Sentani, Kabupaten Jayapura',
+        waktuPelaksanaan: '08.00 WIT s.d. Selesai',
+        sumberBiaya: `Dana BOSP ${sekolah} sesuai ketentuan yang berlaku`,
+        catatanTambahan: '',
+      };
+    }
+
+    const updated: TugasData = {
+      ...tugas,
+      presetId,
+      ...defaults,
+      isManualText: false,
+    };
+    const narrative = generateTugasNarrative(updated, school);
+    onChangeTugas({
+      ...updated,
+      ...narrative,
+    });
+  };
+
+  const handleAddTugasAssignee = () => {
+    const nextAssignee: TugasAssignee = {
+      id: `spt-emp-${Date.now()}`,
+      nama: '',
+      nip: '',
+      pangkatGolongan: '',
+      jabatan: 'Guru Mata Pelajaran',
+    };
+    onChangeTugas({
+      ...tugas,
+      penerimaTugas: [...tugas.penerimaTugas, nextAssignee],
+    });
+  };
+
+  const handleUpdateTugasAssignee = (
+    id: string,
+    field: keyof TugasAssignee,
+    value: string
+  ) => {
+    onChangeTugas({
+      ...tugas,
+      penerimaTugas: tugas.penerimaTugas.map((item) =>
+        item.id === id ? { ...item, [field]: value } : item
+      ),
+    });
+  };
+
+  const handleRemoveTugasAssignee = (id: string) => {
+    if (tugas.penerimaTugas.length <= 1) return;
+    onChangeTugas({
+      ...tugas,
+      penerimaTugas: tugas.penerimaTugas.filter((item) => item.id !== id),
+    });
+  };
+
+  const regenerateTugasText = () => {
+    const narrative = generateTugasNarrative(tugas, school);
+    onChangeTugas({
+      ...tugas,
+      ...narrative,
+      isManualText: false,
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* 1. Pemilih Bentuk Surat */}
@@ -655,7 +813,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
           </span>
         </div>
         <div
-          className="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
+          className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
           role="tablist"
           aria-label="Pilih bentuk surat"
         >
@@ -664,7 +822,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'sk'}
             onClick={() => onChangeType('sk')}
-            className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
               activeType === 'sk'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -677,7 +835,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'keterangan'}
             onClick={() => onChangeType('keterangan')}
-            className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
               activeType === 'keterangan'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -690,13 +848,26 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'pemberitahuan'}
             onClick={() => onChangeType('pemberitahuan')}
-            className={`px-3 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
               activeType === 'pemberitahuan'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
-            Surat Pemberitahuan
+            Pemberitahuan
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeType === 'tugas'}
+            onClick={() => onChangeType('tugas')}
+            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+              activeType === 'tugas'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Perintah Tugas (SPT)
           </button>
         </div>
       </section>
@@ -2287,6 +2458,459 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                     onChange={(e) =>
                       onChangePemberitahuan({
                         ...pemberitahuan,
+                        tembusan: e.target.value.split('\n'),
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* === FORM SURAT PERINTAH TUGAS (SPT) === */}
+      {activeType === 'tugas' && (
+        <div className="space-y-6">
+          <section className="pt-4 border-t border-slate-200">
+            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+              02. Jenis Surat Perintah Tugas (SPT)
+            </h3>
+            <div className="grid grid-cols-1 gap-2">
+              {TUGAS_PRESETS.map((preset) => {
+                const selected = tugas.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleTugasPresetChange(preset.id)}
+                    className={`text-left px-3.5 py-2.5 rounded-lg border transition-colors ${
+                      selected
+                        ? 'border-slate-900 bg-slate-900/5'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="text-sm font-medium text-slate-900">
+                      {preset.label}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {preset.summary}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              03. Nomor, Dasar Surat & Alasan Penugasan
+            </h3>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="spt-nomor" className="text-xs font-medium text-slate-700">
+                    Nomor Surat Perintah Tugas
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChangeTugas({
+                        ...tugas,
+                        nomorSurat: buildDefaultNomorSurat(
+                          'tugas',
+                          nextSequence,
+                          school,
+                          tugas.tanggalSurat
+                        ),
+                      })
+                    }
+                    className="text-xs text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+                  >
+                    Buat Nomor Baru
+                  </button>
+                </div>
+                <input
+                  id="spt-nomor"
+                  type="text"
+                  value={tugas.nomorSurat}
+                  onChange={(e) =>
+                    onChangeTugas({ ...tugas, nomorSurat: e.target.value })
+                  }
+                  className={`${inputClass} font-mono-tabular`}
+                />
+              </div>
+              <div>
+                <label htmlFor="spt-tanggal" className={labelClass}>
+                  Tanggal Penetapan Surat
+                </label>
+                <input
+                  id="spt-tanggal"
+                  type="date"
+                  value={tugas.tanggalSurat}
+                  onChange={(e) =>
+                    onChangeTugas({ ...tugas, tanggalSurat: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="spt-dasar" className={labelClass}>
+                Dasar Surat / Rujukan Resmi (Surat Undangan / Edaran / Program)
+              </label>
+              <textarea
+                id="spt-dasar"
+                rows={2}
+                value={tugas.dasarSuratInput}
+                onChange={(e) =>
+                  updateTugasField('dasarSuratInput', e.target.value)
+                }
+                placeholder="Misal: Surat Undangan Kepala Dinas Pendidikan Kabupaten Jayapura Nomor..."
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="spt-alasan" className={labelClass}>
+                Alasan / Pertimbangan Penugasan (Otomatis dijelaskan pada Dasar & Untuk)
+              </label>
+              <textarea
+                id="spt-alasan"
+                rows={2}
+                value={tugas.alasanPenugasan}
+                onChange={(e) =>
+                  updateTugasField('alasanPenugasan', e.target.value)
+                }
+                placeholder="Jelaskan alasan mengapa pegawai tersebut ditugaskan..."
+                className={inputClass}
+              />
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-semibold text-slate-900">
+                  04. Pegawai / Guru yang Ditugaskan ({tugas.penerimaTugas.length})
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Bisa 1 orang atau beberapa pegawai sekaligus dalam satu Surat Tugas.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddTugasAssignee}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold text-slate-900 bg-white border border-slate-300 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="w-3.5 h-3.5" />
+                <span>Tambah Pegawai</span>
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              {tugas.penerimaTugas.map((emp, idx) => (
+                <div
+                  key={emp.id}
+                  className="p-3.5 rounded-lg border border-slate-200 bg-slate-50/70 space-y-2.5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold text-slate-700">
+                      Pegawai #{idx + 1}
+                    </span>
+                    {tugas.penerimaTugas.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveTugasAssignee(emp.id)}
+                        className="inline-flex items-center gap-1 text-xs text-red-600 hover:text-red-700"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        <span>Hapus</span>
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                        Nama Lengkap & Gelar
+                      </label>
+                      <input
+                        type="text"
+                        value={emp.nama}
+                        onChange={(e) =>
+                          handleUpdateTugasAssignee(emp.id, 'nama', e.target.value)
+                        }
+                        placeholder="Contoh: Yohanis Suebu, S.Pd"
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                        NIP / NUPTK
+                      </label>
+                      <input
+                        type="text"
+                        value={emp.nip}
+                        onChange={(e) =>
+                          handleUpdateTugasAssignee(emp.id, 'nip', e.target.value)
+                        }
+                        placeholder="19790312 200604 1 011 atau -"
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                        Pangkat / Golongan
+                      </label>
+                      <input
+                        type="text"
+                        value={emp.pangkatGolongan}
+                        onChange={(e) =>
+                          handleUpdateTugasAssignee(
+                            emp.id,
+                            'pangkatGolongan',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Penata Tk. I, III/d atau -"
+                        className={inputClass}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                        Jabatan / Unit Tugas
+                      </label>
+                      <input
+                        type="text"
+                        value={emp.jabatan}
+                        onChange={(e) =>
+                          handleUpdateTugasAssignee(
+                            emp.id,
+                            'jabatan',
+                            e.target.value
+                          )
+                        }
+                        placeholder="Guru Matematika / Wakasek"
+                        className={inputClass}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              05. Tujuan, Lokasi, Jadwal, Pembiayaan & Pelaporan
+            </h3>
+
+            <div>
+              <label htmlFor="spt-tujuan" className={labelClass}>
+                Maksud / Uraian Tugas yang Diperintahkan
+              </label>
+              <textarea
+                id="spt-tujuan"
+                rows={2}
+                value={tugas.tujuanTugas}
+                onChange={(e) => updateTugasField('tujuanTugas', e.target.value)}
+                placeholder="Misal: mengikuti Rapat Koordinasi Pengelolaan Dana BOSP Tingkat Kabupaten Jayapura"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="spt-tempat" className={labelClass}>
+                Tempat / Lokasi Tujuan Tugas
+              </label>
+              <input
+                id="spt-tempat"
+                type="text"
+                value={tugas.tempatTujuan}
+                onChange={(e) => updateTugasField('tempatTujuan', e.target.value)}
+                placeholder="Aula Dinas Pendidikan Kabupaten Jayapura"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label htmlFor="spt-tgl-mulai" className={labelClass}>
+                  Tanggal Mulai
+                </label>
+                <input
+                  id="spt-tgl-mulai"
+                  type="date"
+                  value={tugas.tanggalMulai}
+                  onChange={(e) => updateTugasField('tanggalMulai', e.target.value)}
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="spt-tgl-selesai" className={labelClass}>
+                  Tanggal Selesai
+                </label>
+                <input
+                  id="spt-tgl-selesai"
+                  type="date"
+                  value={tugas.tanggalSelesai}
+                  onChange={(e) =>
+                    updateTugasField('tanggalSelesai', e.target.value)
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="spt-waktu" className={labelClass}>
+                  Waktu Pelaksanaan
+                </label>
+                <input
+                  id="spt-waktu"
+                  type="text"
+                  value={tugas.waktuPelaksanaan}
+                  onChange={(e) =>
+                    updateTugasField('waktuPelaksanaan', e.target.value)
+                  }
+                  placeholder="08.30 WIT s.d. Selesai"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="spt-biaya" className={labelClass}>
+                Sumber Pembiayaan / Anggaran Perjalanan
+              </label>
+              <input
+                id="spt-biaya"
+                type="text"
+                value={tugas.sumberBiaya}
+                onChange={(e) => updateTugasField('sumberBiaya', e.target.value)}
+                placeholder="Dana BOSP SMP Negeri 7 Sentani Tahun Anggaran 2026"
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="spt-catatan" className={labelClass}>
+                Perlengkapan / Catatan Tambahan (Opsional)
+              </label>
+              <textarea
+                id="spt-catatan"
+                rows={2}
+                value={tugas.catatanTambahan}
+                onChange={(e) =>
+                  updateTugasField('catatanTambahan', e.target.value)
+                }
+                placeholder="Misal: Membawa laptop, surat undangan, dan mengenakan seragam dinas..."
+                className={inputClass}
+              />
+            </div>
+
+            <div>
+              <label htmlFor="spt-laporan" className={labelClass}>
+                Kewajiban Laporan Pertanggungjawaban
+              </label>
+              <textarea
+                id="spt-laporan"
+                rows={2}
+                value={tugas.kewajibanLaporan}
+                onChange={(e) =>
+                  updateTugasField('kewajibanLaporan', e.target.value)
+                }
+                className={inputClass}
+              />
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setShowNarrativeEditor(!showNarrativeEditor)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap shrink-0"
+              >
+                {showNarrativeEditor ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+                <span>Sunting Poin Dasar, Untuk, Penutup & Tembusan</span>
+              </button>
+              <button
+                type="button"
+                onClick={regenerateTugasText}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Susun Ulang Otomatis</span>
+              </button>
+            </div>
+
+            {showNarrativeEditor && (
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label className={labelClass}>
+                    Poin Dasar & Alasan (satu baris per poin)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={tugas.dasarList.join('\n')}
+                    onChange={(e) =>
+                      onChangeTugas({
+                        ...tugas,
+                        dasarList: e.target.value.split('\n'),
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    Poin Perintah "Untuk :" (satu baris per poin)
+                  </label>
+                  <textarea
+                    rows={5}
+                    value={tugas.untukList.join('\n')}
+                    onChange={(e) =>
+                      onChangeTugas({
+                        ...tugas,
+                        untukList: e.target.value.split('\n'),
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Kalimat Penutup</label>
+                  <textarea
+                    rows={2}
+                    value={tugas.kalimatPenutup}
+                    onChange={(e) =>
+                      onChangeTugas({
+                        ...tugas,
+                        kalimatPenutup: e.target.value,
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    Tembusan (satu baris per pihak)
+                  </label>
+                  <textarea
+                    rows={2}
+                    value={tugas.tembusan.join('\n')}
+                    onChange={(e) =>
+                      onChangeTugas({
+                        ...tugas,
                         tembusan: e.target.value.split('\n'),
                       })
                     }

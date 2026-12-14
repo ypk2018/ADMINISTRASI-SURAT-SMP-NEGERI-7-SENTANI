@@ -1,6 +1,8 @@
-export type LetterType = 'sk' | 'keterangan' | 'pemberitahuan';
+export type LetterType = 'sk' | 'keterangan' | 'pemberitahuan' | 'tugas';
 
 export type PaperSize = 'A4' | 'F4';
+
+export type GsmDensity = '70%' | '80%' | '95%';
 
 export interface SchoolConfig {
   pemerintah: string;
@@ -138,12 +140,51 @@ export interface PemberitahuanData {
   isManualText: boolean;
 }
 
+export type TugasPresetId =
+  | 'spt-dinas-luar'
+  | 'spt-diklat'
+  | 'spt-pendampingan'
+  | 'spt-pengawas'
+  | 'spt-kustom';
+
+export interface TugasAssignee {
+  id: string;
+  nama: string;
+  nip: string;
+  pangkatGolongan: string;
+  jabatan: string;
+}
+
+export interface TugasData {
+  presetId: TugasPresetId;
+  nomorSurat: string;
+  tanggalSurat: string;
+  dasarSuratInput: string;
+  alasanPenugasan: string;
+  tujuanTugas: string;
+  tempatTujuan: string;
+  tanggalMulai: string;
+  tanggalSelesai: string;
+  waktuPelaksanaan: string;
+  sumberBiaya: string;
+  kewajibanLaporan: string;
+  catatanTambahan: string;
+  penerimaTugas: TugasAssignee[];
+  dasarList: string[];
+  untukList: string[];
+  kalimatPenutup: string;
+  tembusan: string[];
+  isManualText: boolean;
+}
+
 export interface LetterDraftState {
   activeType: LetterType;
   paperSize: PaperSize;
+  gsmDensity?: GsmDensity;
   sk: SKData;
   keterangan: KeteranganData;
   pemberitahuan: PemberitahuanData;
+  tugas?: TugasData;
 }
 
 export interface SavedLetter {
@@ -154,5 +195,5 @@ export interface SavedLetter {
   tanggalSurat: string;
   subjectSummary: string;
   savedAt: string;
-  payload: SKData | KeteranganData | PemberitahuanData;
+  payload: SKData | KeteranganData | PemberitahuanData | TugasData;
 }

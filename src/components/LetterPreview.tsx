@@ -1,11 +1,13 @@
 import React from 'react';
 import {
+  GsmDensity,
   KeteranganData,
   LetterType,
   PaperSize,
   PemberitahuanData,
   SKData,
   SchoolConfig,
+  TugasData,
 } from '../types/letter';
 import {
   formatIndonesianDate,
@@ -18,52 +20,99 @@ import { KopSuratLogo } from './KopSuratLogo';
 interface LetterPreviewProps {
   type: LetterType;
   paperSize: PaperSize;
+  scale?: number;
+  gsmDensity?: GsmDensity;
   school: SchoolConfig;
   sk: SKData;
   keterangan: KeteranganData;
   pemberitahuan: PemberitahuanData;
+  tugas: TugasData;
   previewMode?: 'single' | 'all';
 }
 
-const KopSuratBlock: React.FC<{ school: SchoolConfig }> = ({ school }) => (
-  <div className="kop-border pb-2 mb-5">
-    <div className="flex items-center justify-between gap-3">
-      <div className="w-[74px] shrink-0 flex items-center justify-center">
-        <KopSuratLogo
-          customDataUrl={school.logoKiriDataUrl}
-          variant="daerah"
-          alt="Logo Pemerintah Kabupaten"
-        />
-      </div>
-      <div className="flex-1 text-center leading-tight text-black">
-        <div className="text-[12pt] font-bold tracking-[0.02em] uppercase">
-          {school.pemerintah}
-        </div>
-        <div className="text-[12.5pt] font-bold tracking-[0.02em] uppercase">
-          {school.dinas}
-        </div>
-        <div className="text-[15.5pt] font-bold tracking-[0.03em] uppercase mt-0.5">
-          {school.namaSekolah}
-        </div>
-        <div className="text-[9.5pt] mt-0.5 leading-snug">{school.alamat}</div>
-        <div className="text-[9pt] leading-snug">
-          NPSN: {school.npsn}
-          {school.statusAkreditasi ? ` · ${school.statusAkreditasi}` : ''}
-          {school.kontak ? ` · ${school.kontak}` : ''}
-        </div>
-      </div>
-      <div className="w-[74px] shrink-0 flex items-center justify-center">
-        {school.tampilkanLogoKanan ? (
+const KopSuratBlock: React.FC<{
+  school: SchoolConfig;
+  density: GsmDensity;
+}> = ({ school, density }) => {
+  const isCompact = density === '70%';
+  const isMedium = density === '80%';
+  const logoWidthClass = isCompact
+    ? 'w-[58px]'
+    : isMedium
+      ? 'w-[66px]'
+      : 'w-[74px]';
+  const pemerintahFont = isCompact
+    ? 'text-[10.5pt]'
+    : isMedium
+      ? 'text-[11.2pt]'
+      : 'text-[12pt]';
+  const dinasFont = isCompact
+    ? 'text-[11pt]'
+    : isMedium
+      ? 'text-[11.8pt]'
+      : 'text-[12.5pt]';
+  const sekolahFont = isCompact
+    ? 'text-[13.5pt]'
+    : isMedium
+      ? 'text-[14.5pt]'
+      : 'text-[15.5pt]';
+  const alamatFont = isCompact
+    ? 'text-[8.5pt]'
+    : isMedium
+      ? 'text-[9pt]'
+      : 'text-[9.5pt]';
+  const npsnFont = isCompact
+    ? 'text-[8pt]'
+    : isMedium
+      ? 'text-[8.5pt]'
+      : 'text-[9pt]';
+
+  return (
+    <div className="kop-border kop-block keep-together pb-2 mb-4">
+      <div className="flex items-center justify-between gap-3">
+        <div
+          className={`${logoWidthClass} shrink-0 flex items-center justify-center`}
+        >
           <KopSuratLogo
-            customDataUrl={school.logoKananDataUrl}
-            variant="tutwuri"
-            alt="Logo Pendidikan Sekolah"
+            customDataUrl={school.logoKiriDataUrl}
+            variant="daerah"
+            alt="Logo Pemerintah Kabupaten"
           />
-        ) : null}
+        </div>
+        <div className="flex-1 text-center leading-tight text-black">
+          <div className={`${pemerintahFont} font-bold tracking-[0.02em] uppercase`}>
+            {school.pemerintah}
+          </div>
+          <div className={`${dinasFont} font-bold tracking-[0.02em] uppercase`}>
+            {school.dinas}
+          </div>
+          <div
+            className={`${sekolahFont} font-bold tracking-[0.03em] uppercase mt-0.5`}
+          >
+            {school.namaSekolah}
+          </div>
+          <div className={`${alamatFont} mt-0.5 leading-snug`}>{school.alamat}</div>
+          <div className={`${npsnFont} leading-snug`}>
+            NPSN: {school.npsn}
+            {school.statusAkreditasi ? ` · ${school.statusAkreditasi}` : ''}
+            {school.kontak ? ` · ${school.kontak}` : ''}
+          </div>
+        </div>
+        <div
+          className={`${logoWidthClass} shrink-0 flex items-center justify-center`}
+        >
+          {school.tampilkanLogoKanan ? (
+            <KopSuratLogo
+              customDataUrl={school.logoKananDataUrl}
+              variant="tutwuri"
+              alt="Logo Pendidikan Sekolah"
+            />
+          ) : null}
+        </div>
       </div>
     </div>
-  </div>
-);
+  );
+};
 
 function renderKepadaFormatted(kepada: string): React.ReactNode {
   return kepada.split('\n').map((line, idx, arr) => {
@@ -88,15 +137,26 @@ const PemberitahuanContent: React.FC<{
   school: SchoolConfig;
   pemberitahuan: PemberitahuanData;
   overrideKepada?: string;
-}> = ({ school, pemberitahuan, overrideKepada }) => {
+  density?: GsmDensity;
+}> = ({ school, pemberitahuan, overrideKepada, density = '95%' }) => {
   const kepada = overrideKepada ?? pemberitahuan.kepadaYth;
   const kepalaSchoolName = resolvePemberitahuanSchoolName(
     school.namaSekolah,
     pemberitahuan.tempat
   );
+
+  const isCompact = density === '70%';
+  const isMedium = density === '80%';
+  const textClass = isCompact
+    ? 'text-[9.5pt]'
+    : isMedium
+      ? 'text-[10.5pt]'
+      : 'text-[11.2pt]';
+  const sigSpacer = isCompact ? 'h-[46px]' : isMedium ? 'h-[58px]' : 'h-[70px]';
+
   return (
     <div>
-      <div className="flex justify-between items-start gap-6 mb-5 text-[11.2pt]">
+      <div className={`flex justify-between items-start gap-6 mb-5 ${textClass} keep-together`}>
         <table className="w-[58%] border-collapse">
           <tbody>
             <tr>
@@ -134,56 +194,58 @@ const PemberitahuanContent: React.FC<{
       </p>
 
       {pemberitahuan.sertakanTabelDetail && (
-        <table className="w-full ml-8 mb-3.5 border-collapse text-[11.2pt]">
-          <tbody>
-            {pemberitahuan.hariTanggal && (
-              <tr>
-                <td className="w-[155px] py-0.5 align-top">Hari / Tanggal</td>
-                <td className="w-[14px] py-0.5 align-top">:</td>
-                <td className="py-0.5 font-bold">{pemberitahuan.hariTanggal}</td>
-              </tr>
-            )}
-            {pemberitahuan.waktu && (
-              <tr>
-                <td className="py-0.5 align-top">Waktu</td>
-                <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5 font-bold">{pemberitahuan.waktu}</td>
-              </tr>
-            )}
-            {pemberitahuan.tempat && (
-              <tr>
-                <td className="py-0.5 align-top">Tempat</td>
-                <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5 font-bold">{pemberitahuan.tempat}</td>
-              </tr>
-            )}
-            {pemberitahuan.agendaAtauIsi && (
-              <tr>
-                <td className="py-0.5 align-top">Agenda / Keperluan</td>
-                <td className="py-0.5 align-top">:</td>
-                <td className="py-0.5 pr-8 font-bold">{pemberitahuan.agendaAtauIsi}</td>
-              </tr>
-            )}
-          </tbody>
-        </table>
+        <div className="keep-together">
+          <table className={`w-full ml-8 mb-3.5 border-collapse ${textClass}`}>
+            <tbody>
+              {pemberitahuan.hariTanggal && (
+                <tr className="[break-inside:avoid]">
+                  <td className="w-[155px] py-0.5 align-top">Hari / Tanggal</td>
+                  <td className="w-[14px] py-0.5 align-top">:</td>
+                  <td className="py-0.5 font-bold">{pemberitahuan.hariTanggal}</td>
+                </tr>
+              )}
+              {pemberitahuan.waktu && (
+                <tr className="[break-inside:avoid]">
+                  <td className="py-0.5 align-top">Waktu</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5 font-bold">{pemberitahuan.waktu}</td>
+                </tr>
+              )}
+              {pemberitahuan.tempat && (
+                <tr className="[break-inside:avoid]">
+                  <td className="py-0.5 align-top">Tempat</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5 font-bold">{pemberitahuan.tempat}</td>
+                </tr>
+              )}
+              {pemberitahuan.agendaAtauIsi && (
+                <tr className="[break-inside:avoid]">
+                  <td className="py-0.5 align-top">Agenda / Keperluan</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5 pr-8 font-bold">{pemberitahuan.agendaAtauIsi}</td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
       )}
 
       <p className="text-justify indent-8 mb-3 whitespace-pre-line">
         {pemberitahuan.paragrafIsi}
       </p>
 
-      <p className="text-justify indent-8 mb-8 whitespace-pre-line">
+      <p className="text-justify indent-8 mb-6 whitespace-pre-line">
         {pemberitahuan.paragrafPenutup}
       </p>
 
       {/* Tanda Tangan */}
-      <div className="mt-8 flex justify-end">
-        <div className="w-[280px] text-[11.2pt] leading-snug">
+      <div className="signature-block mt-8 flex justify-end">
+        <div className={`w-[280px] ${textClass} leading-snug`}>
           <div>
             {school.kotaSurat}, {formatIndonesianDate(pemberitahuan.tanggalSurat)}
           </div>
           <div>Kepala {kepalaSchoolName},</div>
-          <div className="h-[72px]" />
+          <div className={sigSpacer} />
           <div className="font-bold underline">{school.namaKepalaSekolah}</div>
           {school.pangkatKepalaSekolah && (
             <div>{school.pangkatKepalaSekolah}</div>
@@ -193,7 +255,7 @@ const PemberitahuanContent: React.FC<{
       </div>
 
       {pemberitahuan.tembusan.filter((t) => t.trim()).length > 0 && (
-        <div className="mt-6 text-[10pt] leading-snug">
+        <div className="keep-together mt-6 text-[10pt] leading-snug">
           <div className="underline">Tembusan Yth :</div>
           <ol className="list-decimal ml-5 mt-1 space-y-0.5">
             {pemberitahuan.tembusan
@@ -211,14 +273,57 @@ const PemberitahuanContent: React.FC<{
 export const LetterPreview: React.FC<LetterPreviewProps> = ({
   type,
   paperSize,
+  scale,
+  gsmDensity,
   school,
   sk,
   keterangan,
   pemberitahuan,
+  tugas,
   previewMode = 'single',
 }) => {
-  // Paper dimensions: A4 = 210x297mm, F4 = 215x330mm
+  // Density: '70%' | '80%' | '95%'
+  const density: GsmDensity =
+    gsmDensity ||
+    (scale && scale <= 0.75 ? '70%' : scale && scale <= 0.85 ? '80%' : '95%');
+
+  const isCompact = density === '70%';
+  const isMedium = density === '80%';
+
+  const baseFontClass = isCompact
+    ? 'text-[9.5pt] leading-[1.32]'
+    : isMedium
+      ? 'text-[10.5pt] leading-[1.38]'
+      : 'text-[11.2pt] leading-[1.45]';
+
+  const articlePaddingClass = isCompact
+    ? 'pt-[46px] pb-[40px] px-[60px]'
+    : isMedium
+      ? 'pt-[56px] pb-[50px] px-[68px]'
+      : 'pt-[68px] pb-[60px] px-[76px]';
+
+  const tableFontClass = isCompact
+    ? 'text-[8.5pt] leading-[1.28]'
+    : isMedium
+      ? 'text-[9.2pt] leading-[1.34]'
+      : 'text-[10pt] leading-[1.38]';
+
+  const tableCellPadClass = isCompact
+    ? 'px-2 py-1'
+    : isMedium
+      ? 'px-2.5 py-1.5'
+      : 'px-2.5 py-2';
+
+  const sigSpacerHeightClass = isCompact
+    ? 'h-[46px]'
+    : isMedium
+      ? 'h-[58px]'
+      : 'h-[70px]';
+
+  // Physical paper dimensions: A4 = 210x297mm (794x1122px), F4 = 215x330mm (813x1247px)
+  const widthClass = paperSize === 'F4' ? 'w-[813px]' : 'w-[794px]';
   const minHeightClass = paperSize === 'F4' ? 'min-h-[1247px]' : 'min-h-[1122px]';
+
   const siswaList = pemberitahuan.siswaPenerima || [];
   const selectedSiswaIndex = pemberitahuan.selectedSiswaIndex || 0;
   const activeStudentIndex = Math.min(
@@ -239,13 +344,14 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
           return (
             <article
               key={student.id}
-              className={`print-paper ${isVisibleOnScreen ? 'block' : 'hidden print:block'} font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11.5pt] leading-[1.45]`}
+              className={`print-paper ${isVisibleOnScreen ? 'block' : 'hidden print:block'} font-doc bg-white text-black ${widthClass} ${minHeightClass} ${articlePaddingClass} ${baseFontClass}`}
             >
-              <KopSuratBlock school={school} />
+              <KopSuratBlock school={school} density={density} />
               <PemberitahuanContent
                 school={school}
                 pemberitahuan={pemberitahuan}
                 overrideKepada={formatKepadaUjian(student.nama, student.kelas)}
+                density={density}
               />
             </article>
           );
@@ -253,14 +359,14 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       ) : (
       /* Halaman 1 (Utama) */
       <article
-        className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11.5pt] leading-[1.45]`}
+        className={`print-paper font-doc bg-white text-black ${widthClass} ${minHeightClass} ${articlePaddingClass} ${baseFontClass}`}
       >
-        <KopSuratBlock school={school} />
+        <KopSuratBlock school={school} density={density} />
 
         {/* === SURAT KEPUTUSAN (SK) === */}
         {type === 'sk' && (
           <div>
-            <div className="text-center mb-4">
+            <div className="text-center mb-4 keep-together">
               <div className="font-bold text-[12pt] uppercase">
                 KEPUTUSAN KEPALA {school.namaSekolah}
               </div>
@@ -277,10 +383,10 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             </div>
 
             {/* Konsiderans */}
-            <table className="w-full border-collapse text-[11.2pt] leading-[1.42]">
+            <table className="w-full border-collapse leading-[1.42] [break-inside:auto]">
               <tbody>
                 {sk.menimbang.map((item, idx) => (
-                  <tr key={`menimbang-${idx}`}>
+                  <tr key={`menimbang-${idx}`} className="[break-inside:avoid]">
                     <td className="w-[118px] align-top py-0.5">
                       {idx === 0 ? 'Menimbang' : ''}
                     </td>
@@ -299,7 +405,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                 </tr>
 
                 {sk.mengingat.map((item, idx) => (
-                  <tr key={`mengingat-${idx}`}>
+                  <tr key={`mengingat-${idx}`} className="[break-inside:avoid]">
                     <td className="w-[118px] align-top py-0.5">
                       {idx === 0 ? 'Mengingat' : ''}
                     </td>
@@ -316,7 +422,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                     <tr>
                       <td colSpan={4} className="h-2" />
                     </tr>
-                    <tr>
+                    <tr className="[break-inside:avoid]">
                       <td className="w-[118px] align-top py-0.5">Memperhatikan</td>
                       <td className="w-[16px] align-top py-0.5">:</td>
                       <td colSpan={2} className="align-top text-justify py-0.5">
@@ -328,13 +434,13 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
               </tbody>
             </table>
 
-            <div className="text-center font-bold tracking-wide my-4 text-[11.5pt]">
+            <div className="text-center font-bold tracking-wide my-4 text-[11.5pt] keep-together">
               MEMUTUSKAN:
             </div>
 
-            <table className="w-full border-collapse text-[11.2pt] leading-[1.42]">
+            <table className="w-full border-collapse leading-[1.42] [break-inside:auto]">
               <tbody>
-                <tr>
+                <tr className="[break-inside:avoid]">
                   <td className="w-[118px] align-top py-1 font-bold">Menetapkan</td>
                   <td className="w-[16px] align-top py-1">:</td>
                   <td className="align-top text-justify py-1 font-bold uppercase">
@@ -343,7 +449,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                   </td>
                 </tr>
                 {sk.diktum.map((d, idx) => (
-                  <tr key={`diktum-${idx}`}>
+                  <tr key={`diktum-${idx}`} className="[break-inside:avoid]">
                     <td className="w-[118px] align-top py-1.5 font-bold">
                       {d.label}
                     </td>
@@ -357,8 +463,8 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             </table>
 
             {/* Tanda Tangan SK */}
-            <div className="mt-8 flex justify-end">
-              <div className="w-[290px] text-[11.2pt] leading-snug">
+            <div className="signature-block mt-8 flex justify-end">
+              <div className="w-[290px] leading-snug">
                 <div className="flex">
                   <span className="w-[105px]">Ditetapkan di</span>
                   <span className="w-[12px]">:</span>
@@ -370,7 +476,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                   <span>{formatIndonesianDate(sk.tanggalSurat)}</span>
                 </div>
                 <div>Kepala Sekolah,</div>
-                <div className="h-[68px]" />
+                <div className={sigSpacerHeightClass} />
                 <div className="font-bold underline">{school.namaKepalaSekolah}</div>
                 {school.pangkatKepalaSekolah && (
                   <div>{school.pangkatKepalaSekolah}</div>
@@ -381,7 +487,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
 
             {/* Tembusan */}
             {sk.tembusan.filter((t) => t.trim()).length > 0 && (
-              <div className="mt-6 text-[10pt] leading-snug">
+              <div className="keep-together mt-6 text-[10pt] leading-snug">
                 <div className="font-bold underline">
                   Tembusan disampaikan kepada Yth.:
                 </div>
@@ -400,11 +506,11 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
         {/* === SURAT KETERANGAN === */}
         {type === 'keterangan' && (
           <div>
-            <div className="text-center mb-6">
+            <div className="text-center mb-6 keep-together">
               <div className="font-bold text-[13pt] underline underline-offset-4 tracking-wide">
                 SURAT KETERANGAN
               </div>
-              <div className="text-[11.5pt] mt-0.5">
+              <div className="mt-0.5">
                 Nomor: {keterangan.nomorSurat || '421.3/.../KET/...'}
               </div>
             </div>
@@ -414,107 +520,111 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             </p>
 
             {/* Identitas Pejabat */}
-            <table className="w-full ml-8 mb-3.5 border-collapse text-[11.2pt]">
-              <tbody>
-                <tr>
-                  <td className="w-[185px] py-0.5 align-top">Nama</td>
-                  <td className="w-[16px] py-0.5 align-top">:</td>
-                  <td className="py-0.5 font-bold">{school.namaKepalaSekolah}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">NIP</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">{school.nipKepalaSekolah}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">Pangkat / Golongan</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">{school.pangkatKepalaSekolah}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">Jabatan</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">Kepala {school.namaSekolah}</td>
-                </tr>
-              </tbody>
-            </table>
+            <div className="keep-together">
+              <table className="w-full ml-8 mb-3.5 border-collapse">
+                <tbody>
+                  <tr className="[break-inside:avoid]">
+                    <td className="w-[185px] py-0.5 align-top">Nama</td>
+                    <td className="w-[16px] py-0.5 align-top">:</td>
+                    <td className="py-0.5 font-bold">{school.namaKepalaSekolah}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">NIP</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{school.nipKepalaSekolah}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">Pangkat / Golongan</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{school.pangkatKepalaSekolah}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">Jabatan</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">Kepala {school.namaSekolah}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <p className="text-justify mb-3">
               Dengan ini menerangkan dengan sesungguhnya bahwa:
             </p>
 
             {/* Identitas Subjek */}
-            <table className="w-full ml-8 mb-4 border-collapse text-[11.2pt]">
-              <tbody>
-                <tr>
-                  <td className="w-[185px] py-0.5 align-top">Nama Lengkap</td>
-                  <td className="w-[16px] py-0.5 align-top">:</td>
-                  <td className="py-0.5 font-bold">
-                    {keterangan.namaSubjek || '................................'}
-                  </td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">
-                    {keterangan.kategoriSubjek === 'siswa' ? 'NIS / NISN' : 'NIP / NUPTK'}
-                  </td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">{keterangan.nomorInduk || '-'}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">Tempat, Tanggal Lahir</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">{keterangan.tempatTanggalLahir || '-'}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">Jenis Kelamin</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">{keterangan.jenisKelamin}</td>
-                </tr>
-                <tr>
-                  <td className="py-0.5 align-top">
-                    {keterangan.kategoriSubjek === 'siswa'
-                      ? 'Kelas / Tahun Ajaran'
-                      : 'Jabatan / Unit Tugas'}
-                  </td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5">
-                    {keterangan.kelasAtauJabatan || '-'}
-                    {keterangan.kategoriSubjek === 'siswa' && keterangan.tahunAjaran
-                      ? ` (Tahun Ajaran ${keterangan.tahunAjaran})`
-                      : ''}
-                  </td>
-                </tr>
-                {keterangan.kategoriSubjek === 'siswa' && keterangan.namaOrangTua && (
-                  <tr>
-                    <td className="py-0.5 align-top">Nama Orang Tua / Wali</td>
-                    <td className="py-0.5 align-top">:</td>
-                    <td className="py-0.5">{keterangan.namaOrangTua}</td>
+            <div className="keep-together">
+              <table className="w-full ml-8 mb-4 border-collapse">
+                <tbody>
+                  <tr className="[break-inside:avoid]">
+                    <td className="w-[185px] py-0.5 align-top">Nama Lengkap</td>
+                    <td className="w-[16px] py-0.5 align-top">:</td>
+                    <td className="py-0.5 font-bold">
+                      {keterangan.namaSubjek || '................................'}
+                    </td>
                   </tr>
-                )}
-                <tr>
-                  <td className="py-0.5 align-top">Alamat</td>
-                  <td className="py-0.5 align-top">:</td>
-                  <td className="py-0.5 pr-8">{keterangan.alamatSubjek || '-'}</td>
-                </tr>
-              </tbody>
-            </table>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">
+                      {keterangan.kategoriSubjek === 'siswa' ? 'NIS / NISN' : 'NIP / NUPTK'}
+                    </td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{keterangan.nomorInduk || '-'}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">Tempat, Tanggal Lahir</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{keterangan.tempatTanggalLahir || '-'}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">Jenis Kelamin</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{keterangan.jenisKelamin}</td>
+                  </tr>
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">
+                      {keterangan.kategoriSubjek === 'siswa'
+                        ? 'Kelas / Tahun Ajaran'
+                        : 'Jabatan / Unit Tugas'}
+                    </td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">
+                      {keterangan.kelasAtauJabatan || '-'}
+                      {keterangan.kategoriSubjek === 'siswa' && keterangan.tahunAjaran
+                        ? ` (Tahun Ajaran ${keterangan.tahunAjaran})`
+                        : ''}
+                    </td>
+                  </tr>
+                  {keterangan.kategoriSubjek === 'siswa' && keterangan.namaOrangTua && (
+                    <tr className="[break-inside:avoid]">
+                      <td className="py-0.5 align-top">Nama Orang Tua / Wali</td>
+                      <td className="py-0.5 align-top">:</td>
+                      <td className="py-0.5">{keterangan.namaOrangTua}</td>
+                    </tr>
+                  )}
+                  <tr className="[break-inside:avoid]">
+                    <td className="py-0.5 align-top">Alamat</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5 pr-8">{keterangan.alamatSubjek || '-'}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
 
             <p className="text-justify indent-8 mb-3.5 whitespace-pre-line">
               {keterangan.isiKeterangan}
             </p>
 
-            <p className="text-justify indent-8 mb-8 whitespace-pre-line">
+            <p className="text-justify indent-8 mb-6 whitespace-pre-line">
               {keterangan.kalimatPenutup}
             </p>
 
             {/* Tanda Tangan */}
-            <div className="mt-8 flex justify-end">
-              <div className="w-[280px] text-[11.2pt] leading-snug">
+            <div className="signature-block mt-8 flex justify-end">
+              <div className="w-[280px] leading-snug">
                 <div>
                   {school.kotaSurat}, {formatIndonesianDate(keterangan.tanggalSurat)}
                 </div>
                 <div>Kepala Sekolah,</div>
-                <div className="h-[72px]" />
+                <div className={sigSpacerHeightClass} />
                 <div className="font-bold underline">{school.namaKepalaSekolah}</div>
                 {school.pangkatKepalaSekolah && (
                   <div>{school.pangkatKepalaSekolah}</div>
@@ -530,7 +640,161 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
           <PemberitahuanContent
             school={school}
             pemberitahuan={pemberitahuan}
+            density={density}
           />
+        )}
+
+        {/* === SURAT PERINTAH TUGAS (SPT) === */}
+        {type === 'tugas' && (
+          <div>
+            <div className="text-center mb-5 keep-together">
+              <div className="font-bold text-[13pt] underline underline-offset-4 tracking-wide uppercase">
+                SURAT PERINTAH TUGAS
+              </div>
+              <div className="mt-0.5">
+                Nomor: {tugas.nomorSurat || '421.3/.../SPT/...'}
+              </div>
+            </div>
+
+            {/* Dasar & Alasan */}
+            <table className="w-full border-collapse [break-inside:auto] mb-3">
+              <tbody>
+                {tugas.dasarList.filter((d) => d.trim()).map((item, idx) => (
+                  <tr key={`spt-dasar-${idx}`} className="[break-inside:avoid]">
+                    <td className="w-[88px] align-top py-0.5 font-semibold">
+                      {idx === 0 ? 'Dasar' : ''}
+                    </td>
+                    <td className="w-[14px] align-top py-0.5">
+                      {idx === 0 ? ':' : ''}
+                    </td>
+                    <td className="w-[22px] align-top py-0.5 tabular-nums">
+                      {idx + 1}.
+                    </td>
+                    <td className="align-top text-justify py-0.5">{item}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            <div className="text-center font-bold tracking-wide my-4 text-[11.5pt] keep-together">
+              MEMERINTAHKAN :
+            </div>
+
+            {/* Kepada (Pegawai yang Ditugaskan) */}
+            <table className="w-full border-collapse [break-inside:auto] mb-4">
+              <tbody>
+                {tugas.penerimaTugas.map((emp, idx) => {
+                  const multi = tugas.penerimaTugas.length > 1;
+                  return (
+                    <tr key={emp.id} className="[break-inside:avoid]">
+                      <td className="w-[88px] align-top py-1 font-semibold">
+                        {idx === 0 ? 'Kepada' : ''}
+                      </td>
+                      <td className="w-[14px] align-top py-1">
+                        {idx === 0 ? ':' : ''}
+                      </td>
+                      {multi && (
+                        <td className="w-[22px] align-top py-1 tabular-nums">
+                          {idx + 1}.
+                        </td>
+                      )}
+                      <td className="align-top py-1">
+                        <table className="w-full border-collapse">
+                          <tbody>
+                            <tr>
+                              <td className="w-[148px] py-0.5 align-top">Nama</td>
+                              <td className="w-[14px] py-0.5 align-top">:</td>
+                              <td className="py-0.5 font-bold">
+                                {emp.nama || '........................'}
+                              </td>
+                            </tr>
+                            <tr>
+                              <td className="py-0.5 align-top">NIP / NUPTK</td>
+                              <td className="py-0.5 align-top">:</td>
+                              <td className="py-0.5">{emp.nip || '-'}</td>
+                            </tr>
+                            <tr>
+                              <td className="py-0.5 align-top">Pangkat / Golongan</td>
+                              <td className="py-0.5 align-top">:</td>
+                              <td className="py-0.5">{emp.pangkatGolongan || '-'}</td>
+                            </tr>
+                            <tr>
+                              <td className="py-0.5 align-top">Jabatan</td>
+                              <td className="py-0.5 align-top">:</td>
+                              <td className="py-0.5 pb-1.5">{emp.jabatan || '-'}</td>
+                            </tr>
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+
+            {/* Untuk (Rincian Tugas, Lokasi, Waktu, Alasan, Biaya, Laporan) */}
+            <table className="w-full border-collapse [break-inside:auto] mb-4">
+              <tbody>
+                {tugas.untukList.filter((u) => u.trim()).map((item, idx) => (
+                  <tr key={`spt-untuk-${idx}`} className="[break-inside:avoid]">
+                    <td className="w-[88px] align-top py-0.5 font-semibold">
+                      {idx === 0 ? 'Untuk' : ''}
+                    </td>
+                    <td className="w-[14px] align-top py-0.5">
+                      {idx === 0 ? ':' : ''}
+                    </td>
+                    <td className="w-[22px] align-top py-0.5 tabular-nums">
+                      {idx + 1}.
+                    </td>
+                    <td className="align-top text-justify py-0.5">{item}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+
+            {tugas.kalimatPenutup && (
+              <p className="text-justify indent-8 mb-6 whitespace-pre-line">
+                {tugas.kalimatPenutup}
+              </p>
+            )}
+
+            {/* Tanda Tangan SPT */}
+            <div className="signature-block mt-8 flex justify-end">
+              <div className="w-[290px] leading-snug">
+                <div className="flex">
+                  <span className="w-[105px]">Ditetapkan di</span>
+                  <span className="w-[12px]">:</span>
+                  <span>{school.kotaSurat}</span>
+                </div>
+                <div className="flex border-b border-black pb-1 mb-2">
+                  <span className="w-[105px]">Pada tanggal</span>
+                  <span className="w-[12px]">:</span>
+                  <span>{formatIndonesianDate(tugas.tanggalSurat)}</span>
+                </div>
+                <div>Kepala Sekolah,</div>
+                <div className={sigSpacerHeightClass} />
+                <div className="font-bold underline">{school.namaKepalaSekolah}</div>
+                {school.pangkatKepalaSekolah && (
+                  <div>{school.pangkatKepalaSekolah}</div>
+                )}
+                <div>NIP. {school.nipKepalaSekolah}</div>
+              </div>
+            </div>
+
+            {/* Tembusan */}
+            {tugas.tembusan.filter((t) => t.trim()).length > 0 && (
+              <div className="keep-together mt-6 text-[10pt] leading-snug">
+                <div className="underline">Tembusan disampaikan kepada Yth.:</div>
+                <ol className="list-decimal ml-5 mt-1 space-y-0.5">
+                  {tugas.tembusan
+                    .filter((t) => t.trim())
+                    .map((item, idx) => (
+                      <li key={`spt-tembusan-${idx}`}>{item}</li>
+                    ))}
+                </ol>
+              </div>
+            )}
+          </div>
         )}
       </article>
       )}
@@ -538,9 +802,9 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       {/* Halaman 2: Lampiran SK (Opsional) */}
       {type === 'sk' && sk.sertakanLampiran && sk.barisLampiran.length > 0 && (
         <article
-          className={`print-paper font-doc bg-white text-black w-[794px] ${minHeightClass} pt-[68px] pb-[60px] px-[76px] text-[11pt] leading-[1.42]`}
+          className={`print-paper font-doc bg-white text-black ${widthClass} ${minHeightClass} ${articlePaddingClass} ${baseFontClass}`}
         >
-          <div className="flex justify-end mb-5 text-[10.5pt] leading-snug">
+          <div className="keep-together flex justify-end mb-4 text-[10.5pt] leading-snug">
             <table className="w-[440px] border-collapse">
               <tbody>
                 <tr>
@@ -566,27 +830,27 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             </table>
           </div>
 
-          <div className="text-center font-bold uppercase whitespace-pre-line mb-5 text-[11.5pt] leading-snug">
+          <div className="keep-together text-center font-bold uppercase whitespace-pre-line mb-4 text-[11.5pt] leading-snug">
             {sk.judulLampiran}
           </div>
 
           {sk.kolomLampiran.length >= 4 ? (
-            <table className="w-full table-auto border-collapse border border-black text-[10pt] leading-[1.38]">
-              <thead>
-                <tr className="bg-slate-100 print:bg-gray-100">
-                  <th className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center">
+            <table className={`w-full table-auto border-collapse border border-black ${tableFontClass} [break-inside:auto]`}>
+              <thead className="[display:table-header-group]">
+                <tr className="bg-slate-100 print:bg-gray-100 [break-inside:avoid]">
+                  <th className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-center`}>
                     No
                   </th>
-                  <th className="border border-black px-2.5 py-2 w-[1%] whitespace-nowrap text-left">
+                  <th className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-left`}>
                     {sk.kolomLampiran[0]}
                   </th>
-                  <th className="border border-black px-2.5 py-2 w-[18%] text-left">
+                  <th className={`border border-black ${tableCellPadClass} w-[18%] text-left`}>
                     {sk.kolomLampiran[1]}
                   </th>
-                  <th className="border border-black px-2.5 py-2 w-[22%] text-left">
+                  <th className={`border border-black ${tableCellPadClass} w-[22%] text-left`}>
                     {sk.kolomLampiran[2]}
                   </th>
-                  <th className="border border-black px-2.5 py-2 text-left">
+                  <th className={`border border-black ${tableCellPadClass} text-left`}>
                     {sk.kolomLampiran[3]}
                   </th>
                 </tr>
@@ -595,17 +859,17 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                 {sk.barisLampiran.map((row, idx) => {
                   const col3Items = parseLampiranItems(row.col3);
                   return (
-                    <tr key={row.id}>
-                      <td className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center align-top tabular-nums">
+                    <tr key={row.id} className="[break-inside:avoid]">
+                      <td className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-center align-top tabular-nums`}>
                         {idx + 1}
                       </td>
-                      <td className="border border-black px-2.5 py-2 w-[1%] align-top whitespace-pre">
+                      <td className={`border border-black ${tableCellPadClass} w-[1%] align-top whitespace-pre`}>
                         {row.col1}
                       </td>
-                      <td className="border border-black px-2.5 py-2 w-[18%] align-top whitespace-pre-line">
+                      <td className={`border border-black ${tableCellPadClass} w-[18%] align-top whitespace-pre-line`}>
                         {row.col2}
                       </td>
-                      <td className="border border-black px-2.5 py-2 w-[22%] align-top">
+                      <td className={`border border-black ${tableCellPadClass} w-[22%] align-top`}>
                         {col3Items.length > 1 ? (
                           <div className="space-y-0.5">
                             {col3Items.map((item, itemIdx) => (
@@ -622,7 +886,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                           <span>{col3Items[0] || ''}</span>
                         )}
                       </td>
-                      <td className="border border-black px-2.5 py-2 align-top whitespace-pre-line">
+                      <td className={`border border-black ${tableCellPadClass} align-top whitespace-pre-line`}>
                         {row.col4 || ''}
                       </td>
                     </tr>
@@ -631,19 +895,19 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
               </tbody>
             </table>
           ) : (
-            <table className="w-full table-auto border-collapse border border-black text-[10pt] leading-[1.38]">
-              <thead>
-                <tr className="bg-slate-100 print:bg-gray-100">
-                  <th className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center">
+            <table className={`w-full table-auto border-collapse border border-black ${tableFontClass} [break-inside:auto]`}>
+              <thead className="[display:table-header-group]">
+                <tr className="bg-slate-100 print:bg-gray-100 [break-inside:avoid]">
+                  <th className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-center`}>
                     No
                   </th>
-                  <th className="border border-black px-2.5 py-2 w-[1%] whitespace-nowrap text-left">
+                  <th className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-left`}>
                     {sk.kolomLampiran[0]}
                   </th>
-                  <th className="border border-black px-2.5 py-2 text-left">
+                  <th className={`border border-black ${tableCellPadClass} text-left`}>
                     {sk.kolomLampiran[1]}
                   </th>
-                  <th className="border border-black px-2.5 py-2 w-[27%] text-left">
+                  <th className={`border border-black ${tableCellPadClass} w-[27%] text-left`}>
                     {sk.kolomLampiran[2]}
                   </th>
                 </tr>
@@ -652,17 +916,17 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                 {sk.barisLampiran.map((row, idx) => {
                   const col3Items = parseLampiranItems(row.col3);
                   return (
-                    <tr key={row.id}>
-                      <td className="border border-black px-2 py-2 w-[1%] whitespace-nowrap text-center align-top tabular-nums">
+                    <tr key={row.id} className="[break-inside:avoid]">
+                      <td className={`border border-black ${tableCellPadClass} w-[1%] whitespace-nowrap text-center align-top tabular-nums`}>
                         {idx + 1}
                       </td>
-                      <td className="border border-black px-2.5 py-2 w-[1%] align-top whitespace-pre">
+                      <td className={`border border-black ${tableCellPadClass} w-[1%] align-top whitespace-pre`}>
                         {row.col1}
                       </td>
-                      <td className="border border-black px-2.5 py-2 align-top whitespace-pre-line">
+                      <td className={`border border-black ${tableCellPadClass} align-top whitespace-pre-line`}>
                         {row.col2}
                       </td>
-                      <td className="border border-black px-2.5 py-2 w-[27%] align-top">
+                      <td className={`border border-black ${tableCellPadClass} w-[27%] align-top`}>
                         {col3Items.length > 1 ? (
                           <div className="space-y-0.5">
                             {col3Items.map((item, itemIdx) => (
@@ -686,7 +950,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
             </table>
           )}
 
-          <div className="mt-10 flex justify-end">
+          <div className="signature-block mt-8 flex justify-end">
             <div className="w-[290px] text-[11pt] leading-snug">
               <div className="flex">
                 <span className="w-[105px]">Ditetapkan di</span>
@@ -699,7 +963,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                 <span>{formatIndonesianDate(sk.tanggalSurat)}</span>
               </div>
               <div>Kepala Sekolah,</div>
-              <div className="h-[68px]" />
+              <div className={sigSpacerHeightClass} />
               <div className="font-bold underline">{school.namaKepalaSekolah}</div>
               {school.pangkatKepalaSekolah && (
                 <div>{school.pangkatKepalaSekolah}</div>

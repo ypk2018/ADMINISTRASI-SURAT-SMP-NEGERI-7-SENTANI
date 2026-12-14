@@ -19,9 +19,11 @@ import {
   createInitialKeteranganData,
   createInitialPemberitahuanData,
   createInitialSKData,
+  createInitialTugasData,
   generatePemberitahuanNarrative,
 } from './data/presets';
 import {
+  GsmDensity,
   KeteranganData,
   LetterDraftState,
   LetterType,
@@ -30,6 +32,7 @@ import {
   SKData,
   SavedLetter,
   SchoolConfig,
+  TugasData,
 } from './types/letter';
 import {
   buildDefaultNomorSurat,
@@ -67,6 +70,7 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
       return {
         activeType: parsed.activeType || 'sk',
         paperSize: parsed.paperSize || 'A4',
+        gsmDensity: parsed.gsmDensity || '80%',
         sk: parsed.sk ? { ...createInitialSKData(school), ...parsed.sk } : createInitialSKData(school),
         keterangan: parsed.keterangan
           ? { ...createInitialKeteranganData(school), ...parsed.keterangan }
@@ -140,6 +144,9 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
           }
           return merged;
         })(),
+        tugas: parsed.tugas
+          ? { ...createInitialTugasData(school), ...parsed.tugas }
+          : createInitialTugasData(school, 4),
       };
     }
   } catch {
@@ -148,9 +155,11 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
   return {
     activeType: 'sk',
     paperSize: 'A4',
+    gsmDensity: '80%',
     sk: createInitialSKData(school, 1),
     keterangan: createInitialKeteranganData(school, 2),
     pemberitahuan: createInitialPemberitahuanData(school, 3),
+    tugas: createInitialTugasData(school, 4),
   };
 }
 
@@ -172,9 +181,25 @@ export default function App() {
   const [draft, setDraft] = useState<LetterDraftState>(() => loadDraftState(loadSchoolConfig()));
   const [archive, setArchive] = useState<SavedLetter[]>(() => loadArchive());
   const [activeTab, setActiveTab] = useState<NavTab>('editor');
-  const [zoom, setZoom] = useState<number>(0.8);
+  const [zoom, setZoom] = useState<number>(() => {
+    const initDensity = loadDraftState(loadSchoolConfig()).gsmDensity || '80%';
+    return initDensity === '70%' ? 0.7 : initDensity === '95%' ? 0.95 : 0.8;
+  });
   const [previewMode, setPreviewMode] = useState<'single' | 'all'>('single');
   const [feedback, setFeedback] = useState<string>('');
+
+  const currentDensity: GsmDensity =
+    draft.gsmDensity || (zoom <= 0.75 ? '70%' : zoom <= 0.85 ? '80%' : '95%');
+
+  const handleSelectDensity = (density: GsmDensity) => {
+    const zoomMap: Record<GsmDensity, number> = {
+      '70%': 0.7,
+      '80%': 0.8,
+      '95%': 0.95,
+    };
+    setZoom(zoomMap[density]);
+    setDraft((prev) => ({ ...prev, gsmDensity: density }));
+  };
 
   useEffect(() => {
     try {
@@ -207,12 +232,16 @@ export default function App() {
     }, 2600);
   };
 
+  const activeTugas: TugasData = draft.tugas || createInitialTugasData(school);
+
   const activeData =
     draft.activeType === 'sk'
       ? draft.sk
       : draft.activeType === 'keterangan'
         ? draft.keterangan
-        : draft.pemberitahuan;
+        : draft.activeType === 'tugas'
+          ? activeTugas
+          : draft.pemberitahuan;
 
   const siswaList = draft.pemberitahuan.siswaPenerima || [];
   const hasBatchStudents =
@@ -259,12 +288,28 @@ export default function App() {
 
   const handleDownloadWord = () => {
     if (effectivePreviewMode === 'all' && hasBatchStudents) {
-      exportBatchPemberitahuanToWordDoc(school, draft.pemberitahuan, siswaList);
-      showToast(`File Word (${siswaList.length} siswa) berhasil diunduh`);
+      exportBatchPemberitahuanToWordDoc(
+        school,
+        draft.pemberitahuan,
+        siswaList,
+        draft.paperSize,
+        currentDensity
+      );
+      showToast(
+        `File Word (${siswaList.length} siswa) berhasil diunduh (${draft.paperSize} · GSM ${currentDensity})`
+      );
       return;
     }
-    exportLetterToWordDoc(draft.activeType, school, activeData);
-    showToast('File Word (.doc) berhasil diunduh');
+    exportLetterToWordDoc(
+      draft.activeType,
+      school,
+      activeData,
+      draft.paperSize,
+      currentDensity
+    );
+    showToast(
+      `File Word (.doc) berhasil diunduh (${draft.paperSize} · GSM ${currentDensity})`
+    );
   };
 
   const handleCopyPlainText = async () => {
@@ -297,6 +342,15 @@ export default function App() {
       nomorSurat = draft.keterangan.nomorSurat;
       tanggalSurat = draft.keterangan.tanggalSurat;
       subjectSummary = `${draft.keterangan.namaSubjek} (${draft.keterangan.kelasAtauJabatan})`;
+    } else if (draft.activeType === 'tugas') {
+      title = activeTugas.tujuanTugas || 'Surat Perintah Tugas';
+      nomorSurat = activeTugas.nomorSurat;
+      tanggalSurat = activeTugas.tanggalSurat;
+      subjectSummary =
+        activeTugas.penerimaTugas
+          .map((p) => p.nama)
+          .filter(Boolean)
+          .join(', ') || activeTugas.tempatTujuan;
     } else {
       title = draft.pemberitahuan.hal || 'Surat Pemberitahuan';
       nomorSurat = draft.pemberitahuan.nomorSurat;
@@ -331,6 +385,13 @@ export default function App() {
           keterangan: letter.payload as KeteranganData,
         };
       }
+      if (letter.type === 'tugas') {
+        return {
+          ...prev,
+          activeType: 'tugas',
+          tugas: letter.payload as TugasData,
+        };
+      }
       return {
         ...prev,
         activeType: 'pemberitahuan',
@@ -359,6 +420,13 @@ export default function App() {
           keterangan: cloned as KeteranganData,
         };
       }
+      if (letter.type === 'tugas') {
+        return {
+          ...prev,
+          activeType: 'tugas',
+          tugas: cloned as TugasData,
+        };
+      }
       return {
         ...prev,
         activeType: 'pemberitahuan',
@@ -378,6 +446,9 @@ export default function App() {
       if (prev.activeType === 'keterangan') {
         return { ...prev, keterangan: createInitialKeteranganData(school, seq) };
       }
+      if (prev.activeType === 'tugas') {
+        return { ...prev, tugas: createInitialTugasData(school, seq) };
+      }
       return {
         ...prev,
         pemberitahuan: createInitialPemberitahuanData(school, seq),
@@ -386,7 +457,7 @@ export default function App() {
     showToast('Form dikembalikan ke contoh awal');
   };
 
-  const paperWidthPx = 794;
+  const paperWidthPx = draft.paperSize === 'F4' ? 813 : 794;
   const paperHeightPx = draft.paperSize === 'F4' ? 1247 : 1122;
   const pageCount =
     draft.activeType === 'sk' &&
@@ -399,6 +470,16 @@ export default function App() {
 
   return (
     <div className="print-reset min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Dynamic print paper size injection for exact F4 vs A4 printer/PDF sizing */}
+      <style>{`
+        @media print {
+          @page {
+            size: ${draft.paperSize === 'F4' ? '215mm 330mm' : '210mm 297mm'};
+            margin: 1.8cm 2cm 1.6cm 2cm;
+          }
+        }
+      `}</style>
+
       {/* Top Bar — 3-Zone Contract */}
       <header className="no-print sticky top-0 z-30 bg-white border-b border-slate-200 px-4 sm:px-6 h-14 flex items-center justify-between gap-8">
         <a
@@ -505,6 +586,10 @@ export default function App() {
                 onChangePemberitahuan={(next: PemberitahuanData) =>
                   setDraft((prev) => ({ ...prev, pemberitahuan: next }))
                 }
+                tugas={activeTugas}
+                onChangeTugas={(next: TugasData) =>
+                  setDraft((prev) => ({ ...prev, tugas: next }))
+                }
                 nextSequence={archive.length + 1}
                 onPrintAllStudents={handlePrintAllStudents}
               />
@@ -517,9 +602,12 @@ export default function App() {
             >
               {/* Workspace Action Toolbar */}
               <div className="no-print sticky top-14 z-20 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                   {/* Paper Size Segmented */}
-                  <div className="flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
+                  <div className="flex items-center gap-1 bg-slate-100 rounded-md border border-slate-200 p-0.5">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase px-1.5 hidden sm:inline">
+                      Kertas
+                    </span>
                     {(['A4', 'F4'] as PaperSize[]).map((size) => (
                       <button
                         key={size}
@@ -527,7 +615,12 @@ export default function App() {
                         onClick={() =>
                           setDraft((prev) => ({ ...prev, paperSize: size }))
                         }
-                        className={`px-2.5 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                        title={
+                          size === 'F4'
+                            ? 'Folio Indonesia (215 × 330 mm)'
+                            : 'A4 Standar (210 × 297 mm)'
+                        }
+                        className={`px-2.5 py-1 text-xs font-semibold rounded transition-colors whitespace-nowrap shrink-0 ${
                           draft.paperSize === size
                             ? 'bg-white text-slate-900 shadow-xs'
                             : 'text-slate-600 hover:text-slate-900'
@@ -538,30 +631,30 @@ export default function App() {
                     ))}
                   </div>
 
-                  {/* Zoom Controls */}
-                  <div className="hidden sm:flex items-center gap-0.5 p-0.5 bg-slate-100 rounded-md border border-slate-200">
-                    {[
-                      { label: '70%', val: 0.7 },
-                      { label: '80%', val: 0.8 },
-                      { label: '95%', val: 0.95 },
-                    ].map((z) => (
+                  {/* Density / GSM Controls */}
+                  <div className="flex items-center gap-1 bg-slate-100 rounded-md border border-slate-200 p-0.5">
+                    <span className="text-[11px] font-semibold text-slate-500 uppercase px-1.5 hidden sm:inline">
+                      GSM
+                    </span>
+                    {(['70%', '80%', '95%'] as GsmDensity[]).map((d) => (
                       <button
-                        key={z.label}
+                        key={d}
                         type="button"
-                        onClick={() => setZoom(z.val)}
+                        onClick={() => handleSelectDensity(d)}
+                        title={`Kepadatan teks GSM / Skala cetak ${d}`}
                         className={`px-2 py-1 text-xs font-medium rounded transition-colors tabular-nums whitespace-nowrap shrink-0 ${
-                          zoom === z.val
-                            ? 'bg-white text-slate-900 shadow-xs'
+                          currentDensity === d
+                            ? 'bg-white text-slate-900 shadow-xs font-semibold'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        {z.label}
+                        {d}
                       </button>
                     ))}
                   </div>
 
-                  <span className="text-xs text-slate-500 tabular-nums hidden md:inline">
-                    {pageCount} halaman
+                  <span className="text-[11px] text-slate-500 tabular-nums hidden lg:inline bg-slate-100/80 px-2 py-1 rounded border border-slate-200">
+                    {draft.paperSize === 'F4' ? '215×330 mm' : '210×297 mm'} · {pageCount} hal
                   </span>
 
                   {hasBatchStudents && (
@@ -677,10 +770,13 @@ export default function App() {
                     <LetterPreview
                       type={draft.activeType}
                       paperSize={draft.paperSize}
+                      scale={zoom}
+                      gsmDensity={currentDensity}
                       school={school}
                       sk={draft.sk}
                       keterangan={draft.keterangan}
                       pemberitahuan={draft.pemberitahuan}
+                      tugas={activeTugas}
                       previewMode={effectivePreviewMode}
                     />
                   </div>
