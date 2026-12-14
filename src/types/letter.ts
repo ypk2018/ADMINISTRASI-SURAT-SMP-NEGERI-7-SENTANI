@@ -1,4 +1,4 @@
-export type LetterType = 'sk' | 'keterangan' | 'pemberitahuan' | 'tugas';
+export type LetterType = 'sk' | 'keterangan' | 'pemberitahuan' | 'tugas' | 'kuasa';
 
 export type PaperSize = 'A4' | 'F4';
 
@@ -177,6 +177,45 @@ export interface TugasData {
   isManualText: boolean;
 }
 
+export type KuasaPresetId =
+  | 'kuasa-bank-bos'
+  | 'kuasa-ijazah-berkas'
+  | 'kuasa-wakil-dinas'
+  | 'kuasa-ortu-siswa'
+  | 'kuasa-kustom';
+
+export interface KuasaData {
+  presetId: KuasaPresetId;
+  gunakanKop: boolean;
+  nomorSurat: string;
+  tanggalSurat: string;
+  tempatSurat: string;
+  pemberiNama: string;
+  pemberiLabelIdentitas: 'NIP' | 'NIK' | 'NIP / NUPTK';
+  pemberiNipAtauNik: string;
+  pemberiPangkatGolongan: string;
+  pemberiJabatan: string;
+  pemberiAlamat: string;
+  penerimaNama: string;
+  penerimaLabelIdentitas: 'NIP' | 'NIK' | 'NIP / NUPTK';
+  penerimaNipAtauNik: string;
+  penerimaPangkatGolongan: string;
+  penerimaJabatan: string;
+  penerimaAlamat: string;
+  alasanPemberianKuasa: string;
+  keperluanKuasa: string;
+  instansiTujuan: string;
+  rincianWewenang: string;
+  masaBerlaku: string;
+  hakSubstitusi: boolean;
+  sertakanMaterai: boolean;
+  kalimatPembuka: string;
+  kalimatAlasan: string;
+  daftarKuasa: string[];
+  kalimatPenutup: string;
+  isManualText: boolean;
+}
+
 export interface LetterDraftState {
   activeType: LetterType;
   paperSize: PaperSize;
@@ -185,6 +224,7 @@ export interface LetterDraftState {
   keterangan: KeteranganData;
   pemberitahuan: PemberitahuanData;
   tugas?: TugasData;
+  kuasa?: KuasaData;
 }
 
 export interface SavedLetter {
@@ -195,5 +235,5 @@ export interface SavedLetter {
   tanggalSurat: string;
   subjectSummary: string;
   savedAt: string;
-  payload: SKData | KeteranganData | PemberitahuanData | TugasData;
+  payload: SKData | KeteranganData | PemberitahuanData | TugasData | KuasaData;
 }

@@ -12,10 +12,12 @@ import {
 } from 'lucide-react';
 import {
   KETERANGAN_PRESETS,
+  KUASA_PRESETS,
   PEMBERITAHUAN_PRESETS,
   SK_PRESETS,
   TUGAS_PRESETS,
   generateKeteranganNarrative,
+  generateKuasaNarrative,
   generatePemberitahuanNarrative,
   generateSKNarrative,
   generateTugasNarrative,
@@ -23,6 +25,8 @@ import {
 import {
   KeteranganData,
   KeteranganPresetId,
+  KuasaData,
+  KuasaPresetId,
   LetterType,
   PemberitahuanData,
   PemberitahuanPresetId,
@@ -58,6 +62,8 @@ interface LetterFormProps {
   onChangePemberitahuan: (next: PemberitahuanData) => void;
   tugas: TugasData;
   onChangeTugas: (next: TugasData) => void;
+  kuasa: KuasaData;
+  onChangeKuasa: (next: KuasaData) => void;
   nextSequence: number;
   onPrintAllStudents?: () => void;
 }
@@ -79,6 +85,8 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   onChangePemberitahuan,
   tugas,
   onChangeTugas,
+  kuasa,
+  onChangeKuasa,
   nextSequence,
   onPrintAllStudents,
 }) => {
@@ -800,6 +808,175 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     });
   };
 
+  // === Surat Kuasa Handlers ===
+  const updateKuasaField = <K extends keyof KuasaData>(
+    key: K,
+    value: KuasaData[K],
+    forceRegenerate = false
+  ) => {
+    const updated: KuasaData = { ...kuasa, [key]: value };
+    if (!updated.isManualText || forceRegenerate) {
+      const narrative = generateKuasaNarrative(updated, school);
+      updated.kalimatPembuka = narrative.kalimatPembuka;
+      updated.kalimatAlasan = narrative.kalimatAlasan;
+      updated.daftarKuasa = narrative.daftarKuasa;
+      updated.kalimatPenutup = narrative.kalimatPenutup;
+    }
+    onChangeKuasa(updated);
+  };
+
+  const handleKuasaPresetChange = (presetId: KuasaPresetId) => {
+    const sekolah = formatSchoolTitleCase(school.namaSekolah);
+    let defaults: Partial<KuasaData> = {};
+
+    if (presetId === 'kuasa-bank-bos') {
+      defaults = {
+        gunakanKop: true,
+        pemberiNama: school.namaKepalaSekolah,
+        pemberiLabelIdentitas: 'NIP',
+        pemberiNipAtauNik: school.nipKepalaSekolah,
+        pemberiPangkatGolongan: school.pangkatKepalaSekolah,
+        pemberiJabatan: `Kepala ${sekolah}`,
+        pemberiAlamat: school.alamat,
+        penerimaNama: 'Maria Magdalena Wally, S.Pd',
+        penerimaLabelIdentitas: 'NIP',
+        penerimaNipAtauNik: '19840721 201001 2 015',
+        penerimaPangkatGolongan: 'Penata, III/c',
+        penerimaJabatan: `Bendahara BOS / Guru ${sekolah}`,
+        penerimaAlamat: 'Kompleks BTN Sentani, Distrik Sentani, Kabupaten Jayapura',
+        alasanPemberianKuasa:
+          'Pihak Pertama sedang melaksanakan tugas kedinasan dan rapat koordinasi pimpinan sekolah di Dinas Pendidikan Kabupaten Jayapura pada waktu yang bersamaan sehingga berhalangan hadir secara langsung di kantor bank',
+        keperluanKuasa: `mengurus administrasi rekening, mencetak rekening koran, serta melakukan transaksi penarikan/pemindahbukuan Dana BOSP ${sekolah}`,
+        instansiTujuan: 'PT Bank Pembangunan Daerah Papua (Bank Papua) Cabang Sentani',
+        rincianWewenang: [
+          `Menghadap Petugas/Pejabat PT Bank Papua Cabang Sentani untuk keperluan administrasi rekening resmi ${sekolah}`,
+          'Mengajukan permintaan pencetakan rekening koran, verifikasi saldo, serta pembaruan data spesimen/token transaksi BOSP',
+          'Menandatangani slip transaksi, formulir administrasi perbankan, dan tanda terima sesuai ketentuan RKAS dan Juknis BOSP yang berlaku',
+          'Menyerahkan seluruh bukti transaksi dan dokumen perbankan asli kepada Kepala Sekolah sebagai bentuk pertanggungjawaban',
+        ].join('\n'),
+        sertakanMaterai: true,
+        hakSubstitusi: false,
+      };
+    } else if (presetId === 'kuasa-ijazah-berkas') {
+      defaults = {
+        gunakanKop: true,
+        pemberiNama: school.namaKepalaSekolah,
+        pemberiLabelIdentitas: 'NIP',
+        pemberiNipAtauNik: school.nipKepalaSekolah,
+        pemberiPangkatGolongan: school.pangkatKepalaSekolah,
+        pemberiJabatan: `Kepala ${sekolah}`,
+        pemberiAlamat: school.alamat,
+        penerimaNama: 'Yohanis Suebu, S.Pd',
+        penerimaLabelIdentitas: 'NIP',
+        penerimaNipAtauNik: '19790312 200604 1 011',
+        penerimaPangkatGolongan: 'Penata Tk. I, III/d',
+        penerimaJabatan: `Wakil Kepala Sekolah Urusan Kurikulum ${sekolah}`,
+        penerimaAlamat: 'Jl. Kemiri, Distrik Sentani, Kabupaten Jayapura',
+        alasanPemberianKuasa:
+          'Pihak Pertama berhalangan hadir secara langsung dikarenakan agenda supervisi akademik dan kegiatan kedinasan internal sekolah pada hari yang sama',
+        keperluanKuasa: `mengambil blangko ijazah, daftar nilai resmi, atau dokumen administrasi pendidikan milik ${sekolah}`,
+        instansiTujuan: 'Dinas Pendidikan Kabupaten Jayapura',
+        rincianWewenang: [
+          'Menghadap Kepala Bidang Pembinaan SMP / Staf Pengelola Ijazah Dinas Pendidikan Kabupaten Jayapura',
+          'Memeriksa jumlah, nomor seri, dan kelengkapan fisik blangko ijazah/dokumen resmi sekolah',
+          'Menandatangani Berita Acara Serah Terima dan buku ekspedisi pengambilan dokumen',
+          'Menjaga keamanan serta menyerahkan seluruh dokumen asli kepada Kepala Sekolah setibanya di sekolah',
+        ].join('\n'),
+        sertakanMaterai: true,
+        hakSubstitusi: false,
+      };
+    } else if (presetId === 'kuasa-wakil-dinas') {
+      defaults = {
+        gunakanKop: true,
+        pemberiNama: school.namaKepalaSekolah,
+        pemberiLabelIdentitas: 'NIP',
+        pemberiNipAtauNik: school.nipKepalaSekolah,
+        pemberiPangkatGolongan: school.pangkatKepalaSekolah,
+        pemberiJabatan: `Kepala ${sekolah}`,
+        pemberiAlamat: school.alamat,
+        penerimaNama: 'Yohanis Suebu, S.Pd',
+        penerimaLabelIdentitas: 'NIP',
+        penerimaNipAtauNik: '19790312 200604 1 011',
+        penerimaPangkatGolongan: 'Penata Tk. I, III/d',
+        penerimaJabatan: `Wakil Kepala Sekolah ${sekolah}`,
+        penerimaAlamat: 'Jl. Kemiri, Distrik Sentani, Kabupaten Jayapura',
+        alasanPemberianKuasa:
+          'Pihak Pertama sedang menjalankan tugas kedinasan di luar daerah dalam rangka kegiatan peningkatan mutu pendidikan sehingga memerlukan pejabat sekolah yang sah untuk mewakili pimpinan',
+        keperluanKuasa: `mewakili Kepala Sekolah dalam rapat koordinasi serta menandatangani berita acara verifikasi/serah terima sarana prasarana ${sekolah}`,
+        instansiTujuan: 'Dinas Pendidikan / Panitia Pengadaan Kabupaten Jayapura',
+        rincianWewenang: [
+          `Menghadiri dan menyampaikan pandangan resmi atas nama pimpinan ${sekolah}`,
+          'Melakukan pemeriksaan fisik serta pencocokan spesifikasi barang/dokumen sesuai kontrak pengadaan',
+          'Menandatangani Berita Acara Pemeriksaan dan Berita Acara Serah Terima Barang/Dokumen',
+        ].join('\n'),
+        sertakanMaterai: true,
+        hakSubstitusi: false,
+      };
+    } else if (presetId === 'kuasa-ortu-siswa') {
+      defaults = {
+        gunakanKop: false,
+        pemberiNama: 'Bapak Yakob Rumere',
+        pemberiLabelIdentitas: 'NIK',
+        pemberiNipAtauNik: '9103011405780002',
+        pemberiPangkatGolongan: '',
+        pemberiJabatan: 'Wiraswasta (Orang Tua/Wali Siswa Kelas IX A)',
+        pemberiAlamat: 'Kampung Hobong, Distrik Sentani, Kabupaten Jayapura',
+        penerimaNama: 'Ibu Dina Rumere',
+        penerimaLabelIdentitas: 'NIK',
+        penerimaNipAtauNik: '9103015208820001',
+        penerimaPangkatGolongan: '',
+        penerimaJabatan: 'Ibu Rumah Tangga (Keluarga/Wali)',
+        penerimaAlamat: 'Kampung Hobong, Distrik Sentani, Kabupaten Jayapura',
+        alasanPemberianKuasa:
+          'Pihak Pertama sedang bertugas di luar kota / mengalami kendala kesehatan sehingga tidak dapat datang langsung ke sekolah sesuai jadwal yang ditetapkan',
+        keperluanKuasa: `mengambil rapor, ijazah asli, serta menyelesaikan administrasi kelulusan atas nama Ananda Yohanes Rumere (Kelas IX A) di ${sekolah}`,
+        instansiTujuan: `${sekolah}, Kabupaten Jayapura`,
+        rincianWewenang: [
+          `Menghadap Wali Kelas / Tata Usaha ${sekolah} dengan membawa identitas asli (KTP) dan fotokopi Kartu Keluarga`,
+          'Menerima dokumen rapor, ijazah asli, dan SKL milik peserta didik tersebut serta membubuhkan tanda tangan tanda terima',
+          'Menyampaikan amanah dan dokumen asli yang diterima secara utuh kepada Pihak Pertama',
+        ].join('\n'),
+        sertakanMaterai: true,
+        hakSubstitusi: false,
+      };
+    } else {
+      defaults = {
+        gunakanKop: true,
+        alasanPemberianKuasa:
+          'Pihak Pertama berhalangan hadir secara langsung karena adanya kesibukan tugas kedinasan / urusan mendesak pada waktu yang bersamaan',
+        keperluanKuasa: `melaksanakan pengurusan administrasi resmi atas nama ${sekolah}`,
+        instansiTujuan: 'Instansi / Lembaga Terkait',
+        rincianWewenang: [
+          'Menghadap pejabat atau petugas yang berwenang pada instansi tujuan',
+          'Menyerahkan, memeriksa, dan menandatangani dokumen atau tanda terima sesuai keperluan',
+        ].join('\n'),
+        sertakanMaterai: true,
+        hakSubstitusi: false,
+      };
+    }
+
+    const updated: KuasaData = {
+      ...kuasa,
+      presetId,
+      ...defaults,
+      isManualText: false,
+    };
+    const narrative = generateKuasaNarrative(updated, school);
+    onChangeKuasa({
+      ...updated,
+      ...narrative,
+    });
+  };
+
+  const regenerateKuasaText = () => {
+    const narrative = generateKuasaNarrative(kuasa, school);
+    onChangeKuasa({
+      ...kuasa,
+      ...narrative,
+      isManualText: false,
+    });
+  };
+
   return (
     <div className="space-y-6">
       {/* 1. Pemilih Bentuk Surat */}
@@ -813,7 +990,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
           </span>
         </div>
         <div
-          className="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
+          className="flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
           role="tablist"
           aria-label="Pilih bentuk surat"
         >
@@ -822,7 +999,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'sk'}
             onClick={() => onChangeType('sk')}
-            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`flex-1 min-w-[115px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               activeType === 'sk'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -835,7 +1012,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'keterangan'}
             onClick={() => onChangeType('keterangan')}
-            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`flex-1 min-w-[110px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               activeType === 'keterangan'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -848,7 +1025,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'pemberitahuan'}
             onClick={() => onChangeType('pemberitahuan')}
-            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`flex-1 min-w-[105px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               activeType === 'pemberitahuan'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
@@ -861,13 +1038,26 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             role="tab"
             aria-selected={activeType === 'tugas'}
             onClick={() => onChangeType('tugas')}
-            className={`px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap truncate ${
+            className={`flex-1 min-w-[120px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
               activeType === 'tugas'
                 ? 'bg-white text-slate-900 shadow-xs'
                 : 'text-slate-600 hover:text-slate-900'
             }`}
           >
             Perintah Tugas (SPT)
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeType === 'kuasa'}
+            onClick={() => onChangeType('kuasa')}
+            className={`flex-1 min-w-[100px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+              activeType === 'kuasa'
+                ? 'bg-white text-slate-900 shadow-xs'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            Surat Kuasa
           </button>
         </div>
       </section>
@@ -2912,6 +3102,547 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                       onChangeTugas({
                         ...tugas,
                         tembusan: e.target.value.split('\n'),
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
+      {/* === FORM SURAT KUASA === */}
+      {activeType === 'kuasa' && (
+        <div className="space-y-6">
+          <section className="pt-4 border-t border-slate-200">
+            <h3 className="text-sm font-semibold text-slate-900 mb-3">
+              02. Jenis Surat Kuasa
+            </h3>
+            <div className="grid grid-cols-1 gap-2">
+              {KUASA_PRESETS.map((preset) => {
+                const selected = kuasa.presetId === preset.id;
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => handleKuasaPresetChange(preset.id)}
+                    className={`text-left px-3.5 py-2.5 rounded-lg border transition-colors ${
+                      selected
+                        ? 'border-slate-900 bg-slate-900/5'
+                        : 'border-slate-200 bg-white hover:border-slate-300'
+                    }`}
+                  >
+                    <div className="text-sm font-medium text-slate-900">
+                      {preset.label}
+                    </div>
+                    <div className="text-xs text-slate-500 mt-0.5">
+                      {preset.summary}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              03. Format Kop, Nomor & Legalitas Kuasa
+            </h3>
+
+            <div className="flex flex-wrap gap-4">
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={kuasa.gunakanKop}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, gunakanKop: e.target.checked })
+                  }
+                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                />
+                <span>Gunakan Kop Sekolah & Nomor Surat Dinas</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={kuasa.sertakanMaterai}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, sertakanMaterai: e.target.checked })
+                  }
+                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                />
+                <span>Sertakan Kotak Materai Rp10.000</span>
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={kuasa.hakSubstitusi}
+                  onChange={(e) =>
+                    updateKuasaField('hakSubstitusi', e.target.checked)
+                  }
+                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
+                />
+                <span>Dengan Hak Substitusi</span>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {kuasa.gunakanKop && (
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label htmlFor="kuasa-nomor" className="text-xs font-medium text-slate-700">
+                      Nomor Surat Kuasa
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onChangeKuasa({
+                          ...kuasa,
+                          nomorSurat: buildDefaultNomorSurat(
+                            'kuasa',
+                            nextSequence,
+                            school,
+                            kuasa.tanggalSurat
+                          ),
+                        })
+                      }
+                      className="text-xs text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+                    >
+                      Nomor Baru
+                    </button>
+                  </div>
+                  <input
+                    id="kuasa-nomor"
+                    type="text"
+                    value={kuasa.nomorSurat}
+                    onChange={(e) =>
+                      onChangeKuasa({ ...kuasa, nomorSurat: e.target.value })
+                    }
+                    className={`${inputClass} font-mono-tabular`}
+                  />
+                </div>
+              )}
+              <div>
+                <label htmlFor="kuasa-tempat" className={labelClass}>
+                  Tempat Pembuatan
+                </label>
+                <input
+                  id="kuasa-tempat"
+                  type="text"
+                  value={kuasa.tempatSurat}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, tempatSurat: e.target.value })
+                  }
+                  placeholder="Sentani"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="kuasa-tanggal" className={labelClass}>
+                  Tanggal Surat Kuasa
+                </label>
+                <input
+                  id="kuasa-tanggal"
+                  type="date"
+                  value={kuasa.tanggalSurat}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, tanggalSurat: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900">
+              04. Identitas Pemberi Kuasa (Pihak Pertama)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="kuasa-pemberi-nama" className={labelClass}>
+                  Nama Lengkap & Gelar
+                </label>
+                <input
+                  id="kuasa-pemberi-nama"
+                  type="text"
+                  value={kuasa.pemberiNama}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, pemberiNama: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div className="grid grid-cols-[95px_1fr] gap-2">
+                <div>
+                  <label htmlFor="kuasa-pemberi-idtype" className={labelClass}>
+                    Jenis ID
+                  </label>
+                  <select
+                    id="kuasa-pemberi-idtype"
+                    value={kuasa.pemberiLabelIdentitas}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        pemberiLabelIdentitas: e.target.value as KuasaData['pemberiLabelIdentitas'],
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="NIP">NIP</option>
+                    <option value="NIK">NIK</option>
+                    <option value="NIP / NUPTK">NIP/NUPTK</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="kuasa-pemberi-id" className={labelClass}>
+                    Nomor Identitas
+                  </label>
+                  <input
+                    id="kuasa-pemberi-id"
+                    type="text"
+                    value={kuasa.pemberiNipAtauNik}
+                    onChange={(e) =>
+                      onChangeKuasa({ ...kuasa, pemberiNipAtauNik: e.target.value })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="kuasa-pemberi-pangkat" className={labelClass}>
+                  Pangkat / Golongan (Opsional)
+                </label>
+                <input
+                  id="kuasa-pemberi-pangkat"
+                  type="text"
+                  value={kuasa.pemberiPangkatGolongan}
+                  onChange={(e) =>
+                    onChangeKuasa({
+                      ...kuasa,
+                      pemberiPangkatGolongan: e.target.value,
+                    })
+                  }
+                  placeholder="Kosongkan jika bukan ASN"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="kuasa-pemberi-jabatan" className={labelClass}>
+                  Jabatan / Pekerjaan
+                </label>
+                <input
+                  id="kuasa-pemberi-jabatan"
+                  type="text"
+                  value={kuasa.pemberiJabatan}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, pemberiJabatan: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="kuasa-pemberi-alamat" className={labelClass}>
+                Alamat Pemberi Kuasa
+              </label>
+              <input
+                id="kuasa-pemberi-alamat"
+                type="text"
+                value={kuasa.pemberiAlamat}
+                onChange={(e) =>
+                  onChangeKuasa({ ...kuasa, pemberiAlamat: e.target.value })
+                }
+                className={inputClass}
+              />
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-3">
+            <h3 className="text-sm font-semibold text-slate-900">
+              05. Identitas Penerima Kuasa (Pihak Kedua)
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="kuasa-penerima-nama" className={labelClass}>
+                  Nama Lengkap & Gelar
+                </label>
+                <input
+                  id="kuasa-penerima-nama"
+                  type="text"
+                  value={kuasa.penerimaNama}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, penerimaNama: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+              <div className="grid grid-cols-[95px_1fr] gap-2">
+                <div>
+                  <label htmlFor="kuasa-penerima-idtype" className={labelClass}>
+                    Jenis ID
+                  </label>
+                  <select
+                    id="kuasa-penerima-idtype"
+                    value={kuasa.penerimaLabelIdentitas}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        penerimaLabelIdentitas: e.target.value as KuasaData['penerimaLabelIdentitas'],
+                      })
+                    }
+                    className={inputClass}
+                  >
+                    <option value="NIP">NIP</option>
+                    <option value="NIK">NIK</option>
+                    <option value="NIP / NUPTK">NIP/NUPTK</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="kuasa-penerima-id" className={labelClass}>
+                    Nomor Identitas
+                  </label>
+                  <input
+                    id="kuasa-penerima-id"
+                    type="text"
+                    value={kuasa.penerimaNipAtauNik}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        penerimaNipAtauNik: e.target.value,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="kuasa-penerima-pangkat" className={labelClass}>
+                  Pangkat / Golongan (Opsional)
+                </label>
+                <input
+                  id="kuasa-penerima-pangkat"
+                  type="text"
+                  value={kuasa.penerimaPangkatGolongan}
+                  onChange={(e) =>
+                    onChangeKuasa({
+                      ...kuasa,
+                      penerimaPangkatGolongan: e.target.value,
+                    })
+                  }
+                  placeholder="Kosongkan jika bukan ASN"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="kuasa-penerima-jabatan" className={labelClass}>
+                  Jabatan / Pekerjaan
+                </label>
+                <input
+                  id="kuasa-penerima-jabatan"
+                  type="text"
+                  value={kuasa.penerimaJabatan}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, penerimaJabatan: e.target.value })
+                  }
+                  className={inputClass}
+                />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="kuasa-penerima-alamat" className={labelClass}>
+                Alamat Penerima Kuasa
+              </label>
+              <input
+                id="kuasa-penerima-alamat"
+                type="text"
+                value={kuasa.penerimaAlamat}
+                onChange={(e) =>
+                  onChangeKuasa({ ...kuasa, penerimaAlamat: e.target.value })
+                }
+                className={inputClass}
+              />
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200 space-y-4">
+            <h3 className="text-sm font-semibold text-slate-900">
+              06. Alasan Pemberian Kuasa, Tujuan & Rincian Wewenang
+            </h3>
+
+            <div>
+              <label htmlFor="kuasa-alasan" className={labelClass}>
+                Alasan Pemberian Kuasa (Mengapa Kuasa Diberikan)
+              </label>
+              <textarea
+                id="kuasa-alasan"
+                rows={3}
+                value={kuasa.alasanPemberianKuasa}
+                onChange={(e) =>
+                  updateKuasaField('alasanPemberianKuasa', e.target.value)
+                }
+                placeholder="Misal: Pihak Pertama sedang menjalankan tugas kedinasan di luar kota / berhalangan hadir karena sakit sehingga tidak dapat mengurus langsung..."
+                className={inputClass}
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                Alasan akan dicantumkan secara jelas pada paragraf dasar pelimpahan kuasa.
+              </p>
+            </div>
+
+            <div>
+              <label htmlFor="kuasa-keperluan" className={labelClass}>
+                Keperluan / Pokok Tindakan yang Dikuasakan
+              </label>
+              <textarea
+                id="kuasa-keperluan"
+                rows={2}
+                value={kuasa.keperluanKuasa}
+                onChange={(e) =>
+                  updateKuasaField('keperluanKuasa', e.target.value)
+                }
+                placeholder="Misal: mengurus pencairan dan mencetak rekening koran Dana BOSP sekolah"
+                className={inputClass}
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="kuasa-instansi" className={labelClass}>
+                  Instansi / Tempat Tujuan
+                </label>
+                <input
+                  id="kuasa-instansi"
+                  type="text"
+                  value={kuasa.instansiTujuan}
+                  onChange={(e) =>
+                    updateKuasaField('instansiTujuan', e.target.value)
+                  }
+                  placeholder="Bank Papua Cabang Sentani / Dinas Pendidikan"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="kuasa-masa" className={labelClass}>
+                  Masa Berlaku Kuasa
+                </label>
+                <input
+                  id="kuasa-masa"
+                  type="text"
+                  value={kuasa.masaBerlaku}
+                  onChange={(e) =>
+                    updateKuasaField('masaBerlaku', e.target.value)
+                  }
+                  placeholder="13 Desember 2026 s.d. selesainya urusan"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="kuasa-wewenang" className={labelClass}>
+                Rincian Wewenang Penerima Kuasa (satu baris per poin)
+              </label>
+              <textarea
+                id="kuasa-wewenang"
+                rows={4}
+                value={kuasa.rincianWewenang}
+                onChange={(e) =>
+                  updateKuasaField('rincianWewenang', e.target.value)
+                }
+                placeholder="Satu poin tindakan per baris..."
+                className={inputClass}
+              />
+            </div>
+          </section>
+
+          <section className="pt-4 border-t border-slate-200">
+            <div className="flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setShowNarrativeEditor(!showNarrativeEditor)}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 whitespace-nowrap shrink-0"
+              >
+                {showNarrativeEditor ? (
+                  <ChevronUp className="w-4 h-4" />
+                ) : (
+                  <ChevronDown className="w-4 h-4" />
+                )}
+                <span>Sunting Kalimat Pembuka, Alasan, Poin Kuasa & Penutup</span>
+              </button>
+              <button
+                type="button"
+                onClick={regenerateKuasaText}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Susun Ulang Otomatis</span>
+              </button>
+            </div>
+
+            {showNarrativeEditor && (
+              <div className="mt-4 space-y-3">
+                <div>
+                  <label className={labelClass}>Kalimat Pembuka</label>
+                  <input
+                    type="text"
+                    value={kuasa.kalimatPembuka}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        kalimatPembuka: e.target.value,
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    Paragraf Penjelasan Alasan & Lingkup Kuasa
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={kuasa.kalimatAlasan}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        kalimatAlasan: e.target.value,
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>
+                    Poin Kewenangan yang Diberikan (satu baris per poin)
+                  </label>
+                  <textarea
+                    rows={4}
+                    value={kuasa.daftarKuasa.join('\n')}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        daftarKuasa: e.target.value.split('\n'),
+                        isManualText: true,
+                      })
+                    }
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Kalimat Penutup</label>
+                  <textarea
+                    rows={3}
+                    value={kuasa.kalimatPenutup}
+                    onChange={(e) =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        kalimatPenutup: e.target.value,
+                        isManualText: true,
                       })
                     }
                     className={inputClass}

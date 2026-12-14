@@ -65,6 +65,16 @@ export const GuideView: React.FC<GuideViewProps> = ({ onGoToCreate }) => {
             Dipakai untuk menugaskan satu atau beberapa guru/pegawai melaksanakan dinas luar, diklat/bimtek, pendampingan lomba siswa, atau pengawasan ujian dengan mencantumkan Dasar, Alasan/Pertimbangan penugasan, tujuan, pembiayaan, serta kewajiban pelaporan.
           </p>
         </div>
+
+        <div className="bg-white border border-slate-200 rounded-xl p-5 space-y-2 md:col-span-2">
+          <div className="text-xs font-semibold text-slate-500">05. Naskah Pelimpahan Wewenang</div>
+          <h2 className="text-base font-bold text-slate-900">
+            Surat Kuasa
+          </h2>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            Dipakai untuk melimpahkan wewenang sementara dari Pemberi Kuasa (Pihak Pertama) kepada Penerima Kuasa (Pihak Kedua), baik untuk urusan bank/BOS, pengambilan dokumen resmi, perwakilan pimpinan, maupun kuasa orang tua siswa, lengkap dengan penjelasan alasan pemberian kuasa, lingkup wewenang, masa berlaku, hak substitusi, dan kolom materai Rp10.000.
+          </p>
+        </div>
       </div>
 
       <section className="bg-white border border-slate-200 rounded-xl p-6 space-y-3">

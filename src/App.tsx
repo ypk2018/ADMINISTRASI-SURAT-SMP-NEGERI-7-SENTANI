@@ -17,6 +17,7 @@ import { SchoolSettingsView } from './components/SchoolSettingsView';
 import {
   DEFAULT_SCHOOL_CONFIG,
   createInitialKeteranganData,
+  createInitialKuasaData,
   createInitialPemberitahuanData,
   createInitialSKData,
   createInitialTugasData,
@@ -25,6 +26,7 @@ import {
 import {
   GsmDensity,
   KeteranganData,
+  KuasaData,
   LetterDraftState,
   LetterType,
   PaperSize,
@@ -147,6 +149,9 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
         tugas: parsed.tugas
           ? { ...createInitialTugasData(school), ...parsed.tugas }
           : createInitialTugasData(school, 4),
+        kuasa: parsed.kuasa
+          ? { ...createInitialKuasaData(school), ...parsed.kuasa }
+          : createInitialKuasaData(school, 5),
       };
     }
   } catch {
@@ -160,6 +165,7 @@ function loadDraftState(school: SchoolConfig): LetterDraftState {
     keterangan: createInitialKeteranganData(school, 2),
     pemberitahuan: createInitialPemberitahuanData(school, 3),
     tugas: createInitialTugasData(school, 4),
+    kuasa: createInitialKuasaData(school, 5),
   };
 }
 
@@ -233,6 +239,7 @@ export default function App() {
   };
 
   const activeTugas: TugasData = draft.tugas || createInitialTugasData(school);
+  const activeKuasa: KuasaData = draft.kuasa || createInitialKuasaData(school);
 
   const activeData =
     draft.activeType === 'sk'
@@ -241,7 +248,9 @@ export default function App() {
         ? draft.keterangan
         : draft.activeType === 'tugas'
           ? activeTugas
-          : draft.pemberitahuan;
+          : draft.activeType === 'kuasa'
+            ? activeKuasa
+            : draft.pemberitahuan;
 
   const siswaList = draft.pemberitahuan.siswaPenerima || [];
   const hasBatchStudents =
@@ -351,6 +360,11 @@ export default function App() {
           .map((p) => p.nama)
           .filter(Boolean)
           .join(', ') || activeTugas.tempatTujuan;
+    } else if (draft.activeType === 'kuasa') {
+      title = activeKuasa.keperluanKuasa || 'Surat Kuasa';
+      nomorSurat = activeKuasa.gunakanKop ? activeKuasa.nomorSurat : 'Surat Kuasa Pribadi';
+      tanggalSurat = activeKuasa.tanggalSurat;
+      subjectSummary = `${activeKuasa.pemberiNama} → ${activeKuasa.penerimaNama}`;
     } else {
       title = draft.pemberitahuan.hal || 'Surat Pemberitahuan';
       nomorSurat = draft.pemberitahuan.nomorSurat;
@@ -392,6 +406,13 @@ export default function App() {
           tugas: letter.payload as TugasData,
         };
       }
+      if (letter.type === 'kuasa') {
+        return {
+          ...prev,
+          activeType: 'kuasa',
+          kuasa: letter.payload as KuasaData,
+        };
+      }
       return {
         ...prev,
         activeType: 'pemberitahuan',
@@ -427,6 +448,13 @@ export default function App() {
           tugas: cloned as TugasData,
         };
       }
+      if (letter.type === 'kuasa') {
+        return {
+          ...prev,
+          activeType: 'kuasa',
+          kuasa: cloned as KuasaData,
+        };
+      }
       return {
         ...prev,
         activeType: 'pemberitahuan',
@@ -448,6 +476,9 @@ export default function App() {
       }
       if (prev.activeType === 'tugas') {
         return { ...prev, tugas: createInitialTugasData(school, seq) };
+      }
+      if (prev.activeType === 'kuasa') {
+        return { ...prev, kuasa: createInitialKuasaData(school, seq) };
       }
       return {
         ...prev,
@@ -589,6 +620,10 @@ export default function App() {
                 tugas={activeTugas}
                 onChangeTugas={(next: TugasData) =>
                   setDraft((prev) => ({ ...prev, tugas: next }))
+                }
+                kuasa={activeKuasa}
+                onChangeKuasa={(next: KuasaData) =>
+                  setDraft((prev) => ({ ...prev, kuasa: next }))
                 }
                 nextSequence={archive.length + 1}
                 onPrintAllStudents={handlePrintAllStudents}
@@ -777,6 +812,7 @@ export default function App() {
                       keterangan={draft.keterangan}
                       pemberitahuan={draft.pemberitahuan}
                       tugas={activeTugas}
+                      kuasa={activeKuasa}
                       previewMode={effectivePreviewMode}
                     />
                   </div>

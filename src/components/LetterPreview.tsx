@@ -2,6 +2,7 @@ import React from 'react';
 import {
   GsmDensity,
   KeteranganData,
+  KuasaData,
   LetterType,
   PaperSize,
   PemberitahuanData,
@@ -27,6 +28,7 @@ interface LetterPreviewProps {
   keterangan: KeteranganData;
   pemberitahuan: PemberitahuanData;
   tugas: TugasData;
+  kuasa: KuasaData;
   previewMode?: 'single' | 'all';
 }
 
@@ -280,6 +282,7 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
   keterangan,
   pemberitahuan,
   tugas,
+  kuasa,
   previewMode = 'single',
 }) => {
   // Density: '70%' | '80%' | '95%'
@@ -361,7 +364,9 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
       <article
         className={`print-paper font-doc bg-white text-black ${widthClass} ${minHeightClass} ${articlePaddingClass} ${baseFontClass}`}
       >
-        <KopSuratBlock school={school} density={density} />
+        {(type !== 'kuasa' || kuasa.gunakanKop) && (
+          <KopSuratBlock school={school} density={density} />
+        )}
 
         {/* === SURAT KEPUTUSAN (SK) === */}
         {type === 'sk' && (
@@ -794,6 +799,179 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
                 </ol>
               </div>
             )}
+          </div>
+        )}
+
+        {/* === SURAT KUASA === */}
+        {type === 'kuasa' && (
+          <div>
+            <div className="text-center mb-5 keep-together">
+              <div className="font-bold text-[13pt] underline underline-offset-4 tracking-wide uppercase">
+                SURAT KUASA
+              </div>
+              {kuasa.gunakanKop && kuasa.nomorSurat && (
+                <div className="mt-0.5">Nomor: {kuasa.nomorSurat}</div>
+              )}
+            </div>
+
+            <p className="mb-2.5">{kuasa.kalimatPembuka || 'Yang bertanda tangan di bawah ini:'}</p>
+
+            {/* Identitas Pemberi Kuasa (Pihak Pertama) */}
+            <table className="w-full border-collapse mb-2 ml-4 keep-together">
+              <tbody>
+                <tr>
+                  <td className="w-[165px] py-0.5 align-top">Nama</td>
+                  <td className="w-[14px] py-0.5 align-top">:</td>
+                  <td className="py-0.5 font-bold">
+                    {kuasa.pemberiNama || '........................'}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">
+                    {kuasa.pemberiLabelIdentitas || 'NIP'}
+                  </td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5">{kuasa.pemberiNipAtauNik || '-'}</td>
+                </tr>
+                {kuasa.pemberiPangkatGolongan && (
+                  <tr>
+                    <td className="py-0.5 align-top">Pangkat / Golongan</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{kuasa.pemberiPangkatGolongan}</td>
+                  </tr>
+                )}
+                <tr>
+                  <td className="py-0.5 align-top">Jabatan / Pekerjaan</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5">{kuasa.pemberiJabatan || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">Alamat</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5 pr-4">{kuasa.pemberiAlamat || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mb-3">
+              Selanjutnya disebut sebagai <span className="font-bold">PIHAK PERTAMA</span> (Pemberi Kuasa).
+            </p>
+
+            <p className="mb-2.5">Dengan ini memberikan kuasa penuh kepada:</p>
+
+            {/* Identitas Penerima Kuasa (Pihak Kedua) */}
+            <table className="w-full border-collapse mb-2 ml-4 keep-together">
+              <tbody>
+                <tr>
+                  <td className="w-[165px] py-0.5 align-top">Nama</td>
+                  <td className="w-[14px] py-0.5 align-top">:</td>
+                  <td className="py-0.5 font-bold">
+                    {kuasa.penerimaNama || '........................'}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">
+                    {kuasa.penerimaLabelIdentitas || 'NIP'}
+                  </td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5">{kuasa.penerimaNipAtauNik || '-'}</td>
+                </tr>
+                {kuasa.penerimaPangkatGolongan && (
+                  <tr>
+                    <td className="py-0.5 align-top">Pangkat / Golongan</td>
+                    <td className="py-0.5 align-top">:</td>
+                    <td className="py-0.5">{kuasa.penerimaPangkatGolongan}</td>
+                  </tr>
+                )}
+                <tr>
+                  <td className="py-0.5 align-top">Jabatan / Pekerjaan</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5">{kuasa.penerimaJabatan || '-'}</td>
+                </tr>
+                <tr>
+                  <td className="py-0.5 align-top">Alamat</td>
+                  <td className="py-0.5 align-top">:</td>
+                  <td className="py-0.5 pr-4">{kuasa.penerimaAlamat || '-'}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="mb-3.5">
+              Selanjutnya disebut sebagai <span className="font-bold">PIHAK KEDUA</span> (Penerima Kuasa).
+            </p>
+
+            {/* Penjelasan Alasan & Maksud Kuasa */}
+            <p className="text-justify indent-8 mb-2.5 whitespace-pre-line">
+              {kuasa.kalimatAlasan}
+            </p>
+
+            {/* Rincian Kewenangan */}
+            <table className="w-full border-collapse [break-inside:auto] mb-3.5 ml-4">
+              <tbody>
+                {kuasa.daftarKuasa
+                  .filter((item) => item.trim())
+                  .map((item, idx) => (
+                    <tr key={`kuasa-item-${idx}`} className="[break-inside:avoid]">
+                      <td className="w-[22px] align-top py-0.5 tabular-nums">
+                        {idx + 1}.
+                      </td>
+                      <td className="align-top text-justify py-0.5 pr-4">
+                        {item}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+
+            <p className="text-justify indent-8 mb-6 whitespace-pre-line">
+              {kuasa.kalimatPenutup}
+            </p>
+
+            {/* Tanda Tangan Dua Pihak */}
+            <div className="signature-block mt-8 flex justify-between items-start gap-6">
+              <div className="w-[270px] leading-snug">
+                <div className="invisible">Tanggal</div>
+                <div>Penerima Kuasa,</div>
+                <div className={sigSpacerHeightClass} />
+                <div className="font-bold underline">
+                  {kuasa.penerimaNama || '........................'}
+                </div>
+                {kuasa.penerimaPangkatGolongan && (
+                  <div>{kuasa.penerimaPangkatGolongan}</div>
+                )}
+                {kuasa.penerimaNipAtauNik && (
+                  <div>
+                    {kuasa.penerimaLabelIdentitas}. {kuasa.penerimaNipAtauNik}
+                  </div>
+                )}
+              </div>
+
+              <div className="w-[290px] leading-snug">
+                <div>
+                  {kuasa.tempatSurat || school.kotaSurat},{' '}
+                  {formatIndonesianDate(kuasa.tanggalSurat)}
+                </div>
+                <div>Pemberi Kuasa,</div>
+                <div className={`${sigSpacerHeightClass} flex items-center`}>
+                  {kuasa.sertakanMaterai && (
+                    <div className="border border-dashed border-black/70 px-2.5 py-1 text-[8pt] leading-tight text-center text-black/80">
+                      Materai
+                      <br />
+                      Rp10.000
+                    </div>
+                  )}
+                </div>
+                <div className="font-bold underline">
+                  {kuasa.pemberiNama || '........................'}
+                </div>
+                {kuasa.pemberiPangkatGolongan && (
+                  <div>{kuasa.pemberiPangkatGolongan}</div>
+                )}
+                {kuasa.pemberiNipAtauNik && (
+                  <div>
+                    {kuasa.pemberiLabelIdentitas}. {kuasa.pemberiNipAtauNik}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
         )}
       </article>

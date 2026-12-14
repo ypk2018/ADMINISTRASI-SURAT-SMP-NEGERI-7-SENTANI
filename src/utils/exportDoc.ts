@@ -1,6 +1,7 @@
 import {
   GsmDensity,
   KeteranganData,
+  KuasaData,
   LetterType,
   PaperSize,
   PemberitahuanData,
@@ -71,6 +72,9 @@ export function buildDefaultNomorSurat(
   }
   if (type === 'tugas') {
     return `421.3/${seq}/SPT/${kode}/${monthRoman}/${year}`;
+  }
+  if (type === 'kuasa') {
+    return `421.3/${seq}/SKU/${kode}/${monthRoman}/${year}`;
   }
   return `421.3/${seq}/PEM/${kode}/${monthRoman}/${year}`;
 }
@@ -206,7 +210,7 @@ function renderKopWordHtml(
 export function exportLetterToWordDoc(
   type: LetterType,
   school: SchoolConfig,
-  data: SKData | KeteranganData | PemberitahuanData | TugasData,
+  data: SKData | KeteranganData | PemberitahuanData | TugasData | KuasaData,
   paperSize: PaperSize = 'A4',
   gsmDensity: GsmDensity = '95%'
 ): void {
@@ -462,7 +466,7 @@ export function exportLetterToWordDoc(
     const pem = data as PemberitahuanData;
     fileName = `Surat_Pemberitahuan_${pem.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
     bodyHtml = renderPemberitahuanBodyHtml(school, pem, undefined, gsmDensity);
-  } else {
+  } else if (type === 'tugas') {
     const tugas = data as TugasData;
     fileName = `Surat_Perintah_Tugas_${tugas.nomorSurat.replace(/[/\\:*?"<>|]/g, '_')}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
 
@@ -512,7 +516,7 @@ export function exportLetterToWordDoc(
       )
       .join('');
 
-    const tembusanHtml =
+    const sptTembusanHtml =
       tugas.tembusan.filter((t) => t.trim()).length > 0
         ? `
       <div style="margin-top:20px; font-size:${tableFontSize}; page-break-inside:avoid;">
@@ -561,7 +565,77 @@ export function exportLetterToWordDoc(
           </td>
         </tr>
       </table>
-      ${tembusanHtml}
+      ${sptTembusanHtml}
+    `;
+  } else {
+    const kuasa = data as KuasaData;
+    const cleanNomor = (kuasa.nomorSurat || kuasa.pemberiNama || 'SMPN7').replace(/[/\\:*?"<>|]/g, '_');
+    fileName = `Surat_Kuasa_${cleanNomor}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
+
+    const wewenangRows = kuasa.daftarKuasa
+      .filter((item) => item.trim())
+      .map(
+        (item, idx) => `
+      <tr style="page-break-inside:avoid;">
+        <td style="width:4%; vertical-align:top; padding:2px 0;">${idx + 1}.</td>
+        <td style="vertical-align:top; text-align:justify; padding:2px 0;">${escapeHtml(item)}</td>
+      </tr>`
+      )
+      .join('');
+
+    const materaiBoxHtml = kuasa.sertakanMaterai
+      ? `<div style="border:1px dashed #333; display:inline-block; padding:4px 8px; font-size:8pt; text-align:center; margin:8px 0;">Materai<br/>Rp10.000</div>`
+      : `<div style="height:${sigSpacer};"></div>`;
+
+    bodyHtml = `
+      ${kuasa.gunakanKop ? renderKopWordHtml(school, gsmDensity) : ''}
+      <div style="text-align:center; margin-bottom:16px; page-break-inside:avoid;">
+        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline; text-transform:uppercase;">SURAT KUASA</div>
+        ${kuasa.gunakanKop && kuasa.nomorSurat ? `<div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(kuasa.nomorSurat)}</div>` : ''}
+      </div>
+      <p style="margin-bottom:8px;">${escapeHtml(kuasa.kalimatPembuka || 'Yang bertanda tangan di bawah ini:')}</p>
+      <table style="width:100%; margin:0 0 8px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+        <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.pemberiNama || '-')}</td></tr>
+        <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.pemberiLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiNipAtauNik || '-')}</td></tr>
+        ${kuasa.pemberiPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiPangkatGolongan)}</td></tr>` : ''}
+        <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiJabatan || '-')}</td></tr>
+        <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiAlamat || '-')}</td></tr>
+      </table>
+      <p style="margin-bottom:10px;">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong> (Pemberi Kuasa).</p>
+      <p style="margin-bottom:8px;">Dengan ini memberikan kuasa penuh kepada:</p>
+      <table style="width:100%; margin:0 0 8px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+        <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.penerimaNama || '-')}</td></tr>
+        <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.penerimaLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaNipAtauNik || '-')}</td></tr>
+        ${kuasa.penerimaPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaPangkatGolongan)}</td></tr>` : ''}
+        <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaJabatan || '-')}</td></tr>
+        <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaAlamat || '-')}</td></tr>
+      </table>
+      <p style="margin-bottom:12px;">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong> (Penerima Kuasa).</p>
+      <p style="text-align:justify; text-indent:32px; margin-bottom:8px;">${nl2br(kuasa.kalimatAlasan)}</p>
+      <table style="width:100%; margin:0 0 12px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:auto;">
+        ${wewenangRows}
+      </table>
+      <p style="text-align:justify; text-indent:32px; margin-bottom:24px;">${nl2br(kuasa.kalimatPenutup)}</p>
+      <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
+        <tr>
+          <td style="width:48%; vertical-align:top;">
+            <div>&nbsp;</div>
+            <div>Penerima Kuasa,</div>
+            <div style="height:${sigSpacer};"></div>
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(kuasa.penerimaNama || '-')}</div>
+            ${kuasa.penerimaPangkatGolongan ? `<div>${escapeHtml(kuasa.penerimaPangkatGolongan)}</div>` : ''}
+            ${kuasa.penerimaNipAtauNik ? `<div>${escapeHtml(kuasa.penerimaLabelIdentitas)}. ${escapeHtml(kuasa.penerimaNipAtauNik)}</div>` : ''}
+          </td>
+          <td style="width:52%; vertical-align:top;">
+            <div>${escapeHtml(kuasa.tempatSurat || school.kotaSurat)}, ${escapeHtml(formatIndonesianDate(kuasa.tanggalSurat))}</div>
+            <div>Pemberi Kuasa,</div>
+            ${materaiBoxHtml}
+            <div style="font-weight:bold; text-decoration:underline;">${escapeHtml(kuasa.pemberiNama || '-')}</div>
+            ${kuasa.pemberiPangkatGolongan ? `<div>${escapeHtml(kuasa.pemberiPangkatGolongan)}</div>` : ''}
+            ${kuasa.pemberiNipAtauNik ? `<div>${escapeHtml(kuasa.pemberiLabelIdentitas)}. ${escapeHtml(kuasa.pemberiNipAtauNik)}</div>` : ''}
+          </td>
+        </tr>
+      </table>
     `;
   }
 
@@ -802,7 +876,7 @@ export function exportBatchPemberitahuanToWordDoc(
 export function buildPlainTextLetter(
   type: LetterType,
   school: SchoolConfig,
-  data: SKData | KeteranganData | PemberitahuanData | TugasData
+  data: SKData | KeteranganData | PemberitahuanData | TugasData | KuasaData
 ): string {
   const header = `${school.pemerintah}\n${school.dinas}\n${school.namaSekolah}\n${school.alamat}\nNPSN: ${school.npsn} | ${school.kontak}\n${'='.repeat(64)}\n\n`;
 
@@ -856,6 +930,17 @@ export function buildPlainTextLetter(
             .join('\n')}`
         : '';
     return `${header}SURAT PERINTAH TUGAS\nNomor: ${tugas.nomorSurat}\n\nDasar:\n${dasarText}\n\nMEMERINTAHKAN :\n\nKepada:\n${kepadaText}\n\nUntuk:\n${untukText}\n\n${tugas.kalimatPenutup}\n\nDitetapkan di: ${school.kotaSurat}\nPada tanggal: ${formatIndonesianDate(tugas.tanggalSurat)}\nKepala Sekolah,\n\n${school.namaKepalaSekolah}\nNIP. ${school.nipKepalaSekolah}${tembusanText}`;
+  }
+
+  if (type === 'kuasa') {
+    const kuasa = data as KuasaData;
+    const kopText = kuasa.gunakanKop ? header : '';
+    const nomorText = kuasa.gunakanKop && kuasa.nomorSurat ? `Nomor: ${kuasa.nomorSurat}\n\n` : '\n';
+    const wewenangText = kuasa.daftarKuasa
+      .filter((w) => w.trim())
+      .map((w, i) => `   ${i + 1}. ${w}`)
+      .join('\n');
+    return `${kopText}SURAT KUASA\n${nomorText}${kuasa.kalimatPembuka}\n   Nama: ${kuasa.pemberiNama}\n   ${kuasa.pemberiLabelIdentitas}: ${kuasa.pemberiNipAtauNik || '-'}${kuasa.pemberiPangkatGolongan ? `\n   Pangkat/Gol: ${kuasa.pemberiPangkatGolongan}` : ''}\n   Jabatan/Pekerjaan: ${kuasa.pemberiJabatan}\n   Alamat: ${kuasa.pemberiAlamat}\nSelanjutnya disebut sebagai PIHAK PERTAMA (Pemberi Kuasa).\n\nDengan ini memberikan kuasa penuh kepada:\n   Nama: ${kuasa.penerimaNama}\n   ${kuasa.penerimaLabelIdentitas}: ${kuasa.penerimaNipAtauNik || '-'}${kuasa.penerimaPangkatGolongan ? `\n   Pangkat/Gol: ${kuasa.penerimaPangkatGolongan}` : ''}\n   Jabatan/Pekerjaan: ${kuasa.penerimaJabatan}\n   Alamat: ${kuasa.penerimaAlamat}\nSelanjutnya disebut sebagai PIHAK KEDUA (Penerima Kuasa).\n\n${kuasa.kalimatAlasan}\n${wewenangText}\n\n${kuasa.kalimatPenutup}\n\n${kuasa.tempatSurat || school.kotaSurat}, ${formatIndonesianDate(kuasa.tanggalSurat)}\nPenerima Kuasa: ${kuasa.penerimaNama}\nPemberi Kuasa: ${kuasa.pemberiNama}${kuasa.sertakanMaterai ? ' (Materai Rp10.000)' : ''}`;
   }
 
   const pem = data as PemberitahuanData;

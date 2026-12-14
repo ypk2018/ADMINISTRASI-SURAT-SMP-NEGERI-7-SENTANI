@@ -8,6 +8,8 @@ import {
   SchoolConfig,
   TugasData,
   TugasPresetId,
+  KuasaData,
+  KuasaPresetId,
 } from '../types/letter';
 import {
   buildDefaultNomorSurat,
@@ -176,6 +178,34 @@ export const TUGAS_PRESETS: PresetOption<TugasPresetId>[] = [
     id: 'spt-kustom',
     label: 'Surat Perintah Tugas Kustom',
     summary: 'Susun perintah tugas khusus dengan dasar, alasan, dan tujuan fleksibel',
+  },
+];
+
+export const KUASA_PRESETS: PresetOption<KuasaPresetId>[] = [
+  {
+    id: 'kuasa-bank-bos',
+    label: 'Kuasa Pengurusan Bank & Dana BOS / BOSP',
+    summary: 'Pelimpahan wewenang pencairan, cetak rekening koran, atau administrasi bank sekolah',
+  },
+  {
+    id: 'kuasa-ijazah-berkas',
+    label: 'Kuasa Pengambilan Ijazah / Dokumen Resmi',
+    summary: 'Pelimpahan wewenang pengambilan ijazah, SKHU, blangko, atau dokumen kedinasan',
+  },
+  {
+    id: 'kuasa-wakil-dinas',
+    label: 'Kuasa Mewakili Pimpinan / Penandatanganan Berita Acara',
+    summary: 'Kuasa resmi kepada Wakasek/Guru untuk mewakili pimpinan dalam rapat atau serah terima',
+  },
+  {
+    id: 'kuasa-ortu-siswa',
+    label: 'Kuasa Orang Tua / Wali Peserta Didik',
+    summary: 'Pelimpahan kuasa dari orang tua siswa kepada wakil keluarga atau pihak sekolah',
+  },
+  {
+    id: 'kuasa-kustom',
+    label: 'Surat Kuasa Kustom / Umum',
+    summary: 'Susun surat kuasa khusus sesuai kebutuhan administrasi sekolah maupun pribadi',
   },
 ];
 
@@ -985,6 +1015,119 @@ export function createInitialTugasData(
       'Kepala Dinas Pendidikan Kabupaten Jayapura',
       'Arsip Kepegawaian Sekolah',
     ],
+    isManualText: false,
+  };
+}
+
+export function generateKuasaNarrative(
+  input: Pick<
+    KuasaData,
+    | 'presetId'
+    | 'alasanPemberianKuasa'
+    | 'keperluanKuasa'
+    | 'instansiTujuan'
+    | 'rincianWewenang'
+    | 'masaBerlaku'
+    | 'hakSubstitusi'
+  >,
+  school: SchoolConfig
+): Pick<
+  KuasaData,
+  'kalimatPembuka' | 'kalimatAlasan' | 'daftarKuasa' | 'kalimatPenutup'
+> {
+  const sekolah = formatSchoolTitleCase(school.namaSekolah);
+  const alasan =
+    input.alasanPemberianKuasa?.trim() ||
+    `karena adanya tugas kedinasan lain di luar lingkungan ${sekolah} pada waktu yang bersamaan sehingga tidak dapat hadir secara langsung`;
+  const keperluan =
+    input.keperluanKuasa?.trim() ||
+    `mengurus dan menyelesaikan keperluan administrasi ${sekolah}`;
+  const instansi = input.instansiTujuan?.trim() || 'instansi terkait';
+  const masa =
+    input.masaBerlaku?.trim() ||
+    'sejak Surat Kuasa ini ditandatangani sampai dengan selesainya urusan tersebut';
+
+  const normalizedAlasan =
+    alasan.charAt(0).toLowerCase() + alasan.slice(1).replace(/\.$/, '');
+  const normalizedKeperluan =
+    keperluan.charAt(0).toLowerCase() + keperluan.slice(1).replace(/\.$/, '');
+
+  const kalimatPembuka = 'Yang bertanda tangan di bawah ini:';
+
+  const kalimatAlasan = `Adapun pemberian kuasa ini dilakukan dengan alasan ${normalizedAlasan}. Untuk itu, Pihak Pertama memberikan kuasa kepada Pihak Kedua guna ${normalizedKeperluan} pada ${instansi}, dengan masa berlaku ${masa}, meliputi kewenangan sebagai berikut:`;
+
+  const parsedWewenang = (input.rincianWewenang || '')
+    .split('\n')
+    .map((line) => line.trim().replace(/^\d+[.)]\s*/, ''))
+    .filter(Boolean);
+
+  const daftarKuasa =
+    parsedWewenang.length > 0
+      ? parsedWewenang
+      : [
+          `Menghadap pejabat atau petugas yang berwenang pada ${instansi};`,
+          `Menyerahkan, memeriksa, menerima, dan menandatangani dokumen administrasi serta tanda terima terkait ${normalizedKeperluan};`,
+          `Melaporkan hasil pelaksanaan kuasa beserta seluruh dokumen asli kepada Pihak Pertama.`,
+        ];
+
+  const klausulSubstitusi = input.hakSubstitusi
+    ? 'Surat Kuasa ini diberikan dengan hak substitusi apabila dipandang perlu guna kelancaran pelaksanaan urusan dimaksud. '
+    : 'Surat Kuasa ini diberikan tanpa hak substitusi dan hanya berlaku untuk keperluan sebagaimana tercantum di atas. ';
+
+  const kalimatPenutup = `${klausulSubstitusi}Demikian Surat Kuasa ini dibuat dengan sebenarnya dalam keadaan sadar dan tanpa paksaan dari pihak mana pun untuk dapat dipergunakan sebagaimana mestinya.`;
+
+  return {
+    kalimatPembuka,
+    kalimatAlasan,
+    daftarKuasa,
+    kalimatPenutup,
+  };
+}
+
+export function createInitialKuasaData(
+  school: SchoolConfig,
+  seq = 5
+): KuasaData {
+  const sekolah = formatSchoolTitleCase(school.namaSekolah);
+  const baseInput = {
+    presetId: 'kuasa-bank-bos' as KuasaPresetId,
+    gunakanKop: true,
+    alasanPemberianKuasa:
+      `Pihak Pertama sedang melaksanakan tugas kedinasan dan rapat koordinasi pimpinan sekolah di Dinas Pendidikan Kabupaten Jayapura pada waktu yang bersamaan sehingga berhalangan hadir secara langsung di kantor bank`,
+    keperluanKuasa:
+      `mengurus administrasi rekening, mencetak rekening koran, serta melakukan transaksi penarikan/pemindahbukuan Dana BOSP ${sekolah}`,
+    instansiTujuan: 'PT Bank Pembangunan Daerah Papua (Bank Papua) Cabang Sentani',
+    rincianWewenang: [
+      `Menghadap Petugas/Pejabat PT Bank Papua Cabang Sentani untuk keperluan administrasi rekening resmi ${sekolah}`,
+      'Mengajukan permintaan pencetakan rekening koran, verifikasi saldo, serta pembaruan data spesimen/token transaksi BOSP',
+      'Menandatangani slip transaksi, formulir administrasi perbankan, dan tanda terima sesuai ketentuan RKAS dan Juknis BOSP yang berlaku',
+      'Menyerahkan seluruh bukti transaksi dan dokumen perbankan asli kepada Kepala Sekolah sebagai bentuk pertanggungjawaban',
+    ].join('\n'),
+    masaBerlaku: `${formatIndonesianDate(DEFAULT_TODAY)} sampai dengan selesainya proses administrasi tersebut`,
+    hakSubstitusi: false,
+    sertakanMaterai: true,
+  };
+
+  const narrative = generateKuasaNarrative(baseInput, school);
+
+  return {
+    ...baseInput,
+    nomorSurat: buildDefaultNomorSurat('kuasa', seq, school, DEFAULT_TODAY),
+    tanggalSurat: DEFAULT_TODAY,
+    tempatSurat: school.kotaSurat || 'Sentani',
+    pemberiNama: school.namaKepalaSekolah,
+    pemberiLabelIdentitas: 'NIP',
+    pemberiNipAtauNik: school.nipKepalaSekolah,
+    pemberiPangkatGolongan: school.pangkatKepalaSekolah,
+    pemberiJabatan: `Kepala ${sekolah}`,
+    pemberiAlamat: school.alamat,
+    penerimaNama: 'Maria Magdalena Wally, S.Pd',
+    penerimaLabelIdentitas: 'NIP',
+    penerimaNipAtauNik: '19840721 201001 2 015',
+    penerimaPangkatGolongan: 'Penata, III/c',
+    penerimaJabatan: `Bendahara BOS / Guru ${sekolah}`,
+    penerimaAlamat: 'Kompleks BTN Sentani, Distrik Sentani, Kabupaten Jayapura',
+    ...narrative,
     isManualText: false,
   };
 }
