@@ -220,24 +220,30 @@ export function exportLetterToWordDoc(
   const isF4 = paperSize === 'F4';
   const wordPageSize = isF4 ? '21.5cm 33.0cm' : '21.0cm 29.7cm';
 
-  let bodyFontSize = '11.5pt';
+  let bodyFontSize = '11.2pt';
   let bodyLineHeight = '1.45';
   let tableFontSize = '10pt';
+  let titleFontSize = '13pt';
   let tableCellPad = '5px 6px';
   let sigSpacer = '64px';
+  let wordPageMargin = '1.8cm 2cm 1.6cm 2cm';
 
   if (gsmDensity === '70%') {
     bodyFontSize = '9.5pt';
-    bodyLineHeight = '1.30';
+    bodyLineHeight = '1.32';
     tableFontSize = '8.5pt';
+    titleFontSize = '11pt';
     tableCellPad = '3px 4px';
-    sigSpacer = '40px';
+    sigSpacer = '42px';
+    wordPageMargin = '1.3cm 1.6cm 1.2cm 1.6cm';
   } else if (gsmDensity === '80%') {
     bodyFontSize = '10.5pt';
     bodyLineHeight = '1.38';
     tableFontSize = '9.2pt';
+    titleFontSize = '12pt';
     tableCellPad = '4px 5px';
     sigSpacer = '52px';
+    wordPageMargin = '1.5cm 1.8cm 1.4cm 1.8cm';
   }
 
   if (type === 'sk') {
@@ -426,26 +432,30 @@ export function exportLetterToWordDoc(
     bodyHtml = `
       ${renderKopWordHtml(school, gsmDensity)}
       <div style="text-align:center; margin-bottom:18px; page-break-inside:avoid;">
-        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline;">SURAT KETERANGAN</div>
+        <div style="font-weight:bold; font-size:${titleFontSize}; text-decoration:underline; text-transform:uppercase;">SURAT KETERANGAN</div>
         <div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(ket.nomorSurat)}</div>
       </div>
       <p style="text-align:justify; text-indent:32px; margin-bottom:10px;">${nl2br(ket.kalimatPembuka)}</p>
-      <table style="width:100%; margin:0 0 12px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
-        <tr><td style="width:32%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(school.namaKepalaSekolah)}</td></tr>
-        <tr><td style="padding:2px 0;">NIP</td><td>:</td><td>${escapeHtml(school.nipKepalaSekolah)}</td></tr>
-        <tr><td style="padding:2px 0;">Pangkat / Golongan</td><td>:</td><td>${escapeHtml(school.pangkatKepalaSekolah)}</td></tr>
-        <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>Kepala ${escapeHtml(school.namaSekolah)}</td></tr>
-      </table>
+      <div style="padding-left:28px; margin-bottom:12px;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+          <tr><td style="width:32%; padding:2px 0;">Nama</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(school.namaKepalaSekolah)}</td></tr>
+          <tr><td style="padding:2px 0;">NIP</td><td>:</td><td>${escapeHtml(school.nipKepalaSekolah)}</td></tr>
+          ${school.pangkatKepalaSekolah ? `<tr><td style="padding:2px 0;">Pangkat / Golongan</td><td>:</td><td>${escapeHtml(school.pangkatKepalaSekolah)}</td></tr>` : ''}
+          <tr><td style="padding:2px 0;">Jabatan</td><td>:</td><td>Kepala ${escapeHtml(formatSchoolTitleCase(school.namaSekolah))}</td></tr>
+        </table>
+      </div>
       <p style="text-align:justify; margin-bottom:10px;">Dengan ini menerangkan dengan sebenarnya bahwa:</p>
-      <table style="width:100%; margin:0 0 14px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
-        <tr><td style="width:32%; padding:2px 0;">Nama Lengkap</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(ket.namaSubjek)}</td></tr>
-        <tr><td style="padding:2px 0;">${isSiswa ? 'NIS / NISN' : 'NIP / NUPTK'}</td><td>:</td><td>${escapeHtml(ket.nomorInduk)}</td></tr>
-        <tr><td style="padding:2px 0;">Tempat, Tanggal Lahir</td><td>:</td><td>${escapeHtml(ket.tempatTanggalLahir)}</td></tr>
-        <tr><td style="padding:2px 0;">Jenis Kelamin</td><td>:</td><td>${escapeHtml(ket.jenisKelamin)}</td></tr>
-        <tr><td style="padding:2px 0;">${isSiswa ? 'Kelas / Tahun Ajaran' : 'Jabatan / Unit Tugas'}</td><td>:</td><td>${escapeHtml(ket.kelasAtauJabatan)}${isSiswa && ket.tahunAjaran ? ` (TA ${escapeHtml(ket.tahunAjaran)})` : ''}</td></tr>
-        ${isSiswa && ket.namaOrangTua ? `<tr><td style="padding:2px 0;">Nama Orang Tua / Wali</td><td>:</td><td>${escapeHtml(ket.namaOrangTua)}</td></tr>` : ''}
-        <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td>${escapeHtml(ket.alamatSubjek)}</td></tr>
-      </table>
+      <div style="padding-left:28px; margin-bottom:14px;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+          <tr><td style="width:32%; padding:2px 0;">Nama Lengkap</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(ket.namaSubjek)}</td></tr>
+          <tr><td style="padding:2px 0;">${isSiswa ? 'NIS / NISN' : 'NIP / NUPTK'}</td><td>:</td><td>${escapeHtml(ket.nomorInduk)}</td></tr>
+          <tr><td style="padding:2px 0;">Tempat, Tanggal Lahir</td><td>:</td><td>${escapeHtml(ket.tempatTanggalLahir)}</td></tr>
+          <tr><td style="padding:2px 0;">Jenis Kelamin</td><td>:</td><td>${escapeHtml(ket.jenisKelamin)}</td></tr>
+          <tr><td style="padding:2px 0;">${isSiswa ? 'Kelas / Tahun Ajaran' : 'Jabatan / Unit Tugas'}</td><td>:</td><td>${escapeHtml(ket.kelasAtauJabatan)}${isSiswa && ket.tahunAjaran ? ` (TA ${escapeHtml(ket.tahunAjaran)})` : ''}</td></tr>
+          ${isSiswa && ket.namaOrangTua ? `<tr><td style="padding:2px 0;">Nama Orang Tua / Wali</td><td>:</td><td>${escapeHtml(ket.namaOrangTua)}</td></tr>` : ''}
+          <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td>${escapeHtml(ket.alamatSubjek)}</td></tr>
+        </table>
+      </div>
       <p style="text-align:justify; text-indent:32px; margin-bottom:12px;">${nl2br(ket.isiKeterangan)}</p>
       <p style="text-align:justify; text-indent:32px; margin-bottom:24px;">${nl2br(ket.kalimatPenutup)}</p>
       <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
@@ -533,7 +543,7 @@ export function exportLetterToWordDoc(
     bodyHtml = `
       ${renderKopWordHtml(school, gsmDensity)}
       <div style="text-align:center; margin-bottom:16px; page-break-inside:avoid;">
-        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline; text-transform:uppercase;">SURAT PERINTAH TUGAS</div>
+        <div style="font-weight:bold; font-size:${titleFontSize}; text-decoration:underline; text-transform:uppercase;">SURAT PERINTAH TUGAS</div>
         <div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(tugas.nomorSurat)}</div>
       </div>
       <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; margin-bottom:10px; page-break-inside:auto;">
@@ -588,33 +598,39 @@ export function exportLetterToWordDoc(
       : `<div style="height:${sigSpacer};"></div>`;
 
     bodyHtml = `
-      ${kuasa.gunakanKop ? renderKopWordHtml(school, gsmDensity) : ''}
+      ${renderKopWordHtml(school, gsmDensity)}
       <div style="text-align:center; margin-bottom:16px; page-break-inside:avoid;">
-        <div style="font-weight:bold; font-size:${isF4 ? '13pt' : '12.5pt'}; text-decoration:underline; text-transform:uppercase;">SURAT KUASA</div>
-        ${kuasa.gunakanKop && kuasa.nomorSurat ? `<div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(kuasa.nomorSurat)}</div>` : ''}
+        <div style="font-weight:bold; font-size:${titleFontSize}; text-decoration:underline; text-transform:uppercase;">SURAT KUASA</div>
+        ${kuasa.nomorSurat ? `<div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(kuasa.nomorSurat)}</div>` : ''}
       </div>
       <p style="margin-bottom:8px;">${escapeHtml(kuasa.kalimatPembuka || 'Yang bertanda tangan di bawah ini:')}</p>
-      <table style="width:100%; margin:0 0 8px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
-        <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.pemberiNama || '-')}</td></tr>
-        <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.pemberiLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiNipAtauNik || '-')}</td></tr>
-        ${kuasa.pemberiPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiPangkatGolongan)}</td></tr>` : ''}
-        <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiJabatan || '-')}</td></tr>
-        <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiAlamat || '-')}</td></tr>
-      </table>
+      <div style="padding-left:20px; margin-bottom:8px;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+          <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.pemberiNama || '-')}</td></tr>
+          <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.pemberiLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiNipAtauNik || '-')}</td></tr>
+          ${kuasa.pemberiPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiPangkatGolongan)}</td></tr>` : ''}
+          <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiJabatan || '-')}</td></tr>
+          <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.pemberiAlamat || '-')}</td></tr>
+        </table>
+      </div>
       <p style="margin-bottom:10px;">Selanjutnya disebut sebagai <strong>PIHAK PERTAMA</strong> (Pemberi Kuasa).</p>
       <p style="margin-bottom:8px;">Dengan ini memberikan kuasa penuh kepada:</p>
-      <table style="width:100%; margin:0 0 8px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
-        <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.penerimaNama || '-')}</td></tr>
-        <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.penerimaLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaNipAtauNik || '-')}</td></tr>
-        ${kuasa.penerimaPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaPangkatGolongan)}</td></tr>` : ''}
-        <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaJabatan || '-')}</td></tr>
-        <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaAlamat || '-')}</td></tr>
-      </table>
+      <div style="padding-left:20px; margin-bottom:8px;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+          <tr><td style="width:28%; padding:2px 0; vertical-align:top;">Nama</td><td style="width:3%; vertical-align:top;">:</td><td style="font-weight:bold; vertical-align:top;">${escapeHtml(kuasa.penerimaNama || '-')}</td></tr>
+          <tr><td style="padding:2px 0; vertical-align:top;">${escapeHtml(kuasa.penerimaLabelIdentitas || 'NIP')}</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaNipAtauNik || '-')}</td></tr>
+          ${kuasa.penerimaPangkatGolongan ? `<tr><td style="padding:2px 0; vertical-align:top;">Pangkat / Golongan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaPangkatGolongan)}</td></tr>` : ''}
+          <tr><td style="padding:2px 0; vertical-align:top;">Jabatan / Pekerjaan</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaJabatan || '-')}</td></tr>
+          <tr><td style="padding:2px 0; vertical-align:top;">Alamat</td><td style="vertical-align:top;">:</td><td style="vertical-align:top;">${escapeHtml(kuasa.penerimaAlamat || '-')}</td></tr>
+        </table>
+      </div>
       <p style="margin-bottom:12px;">Selanjutnya disebut sebagai <strong>PIHAK KEDUA</strong> (Penerima Kuasa).</p>
       <p style="text-align:justify; text-indent:32px; margin-bottom:8px;">${nl2br(kuasa.kalimatAlasan)}</p>
-      <table style="width:100%; margin:0 0 12px 24px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:auto;">
-        ${wewenangRows}
-      </table>
+      <div style="padding-left:20px; margin-bottom:12px;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:auto;">
+          ${wewenangRows}
+        </table>
+      </div>
       <p style="text-align:justify; text-indent:32px; margin-bottom:24px;">${nl2br(kuasa.kalimatPenutup)}</p>
       <table style="width:100%; font-size:${bodyFontSize}; page-break-inside:avoid;">
         <tr>
@@ -647,7 +663,7 @@ export function exportLetterToWordDoc(
         <style>
           @page {
             size: ${wordPageSize};
-            margin: 1.8cm 2cm 1.6cm 2cm;
+            margin: ${wordPageMargin};
             mso-page-orientation: portrait;
           }
           body {
@@ -721,12 +737,14 @@ function renderPemberitahuanBodyHtml(
 
   const detailTable = pem.sertakanTabelDetail
     ? `
-      <table style="width:100%; margin:8px 0 12px 32px; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
-        ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
-        ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.waktu)}</td></tr>` : ''}
-        ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.tempat)}</td></tr>` : ''}
-        ${pem.agendaAtauIsi ? `<tr><td style="padding:2px 0; vertical-align:top;">Agenda / Keperluan</td><td style="vertical-align:top;">:</td><td style="font-weight:bold;">${escapeHtml(pem.agendaAtauIsi)}</td></tr>` : ''}
-      </table>`
+      <div style="padding-left:28px; margin:8px 0 12px 0;">
+        <table style="width:100%; border-collapse:collapse; font-size:${bodyFontSize}; page-break-inside:avoid;">
+          ${pem.hariTanggal ? `<tr><td style="width:26%; padding:2px 0;">Hari / Tanggal</td><td style="width:3%;">:</td><td style="font-weight:bold;">${escapeHtml(pem.hariTanggal)}</td></tr>` : ''}
+          ${pem.waktu ? `<tr><td style="padding:2px 0;">Waktu</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.waktu)}</td></tr>` : ''}
+          ${pem.tempat ? `<tr><td style="padding:2px 0;">Tempat</td><td>:</td><td style="font-weight:bold;">${escapeHtml(pem.tempat)}</td></tr>` : ''}
+          ${pem.agendaAtauIsi ? `<tr><td style="padding:2px 0; vertical-align:top;">Agenda / Keperluan</td><td style="vertical-align:top;">:</td><td style="font-weight:bold;">${escapeHtml(pem.agendaAtauIsi)}</td></tr>` : ''}
+        </table>
+      </div>`
     : '';
 
   const tembusanHtml =
@@ -934,8 +952,8 @@ export function buildPlainTextLetter(
 
   if (type === 'kuasa') {
     const kuasa = data as KuasaData;
-    const kopText = kuasa.gunakanKop ? header : '';
-    const nomorText = kuasa.gunakanKop && kuasa.nomorSurat ? `Nomor: ${kuasa.nomorSurat}\n\n` : '\n';
+    const kopText = header;
+    const nomorText = kuasa.nomorSurat ? `Nomor: ${kuasa.nomorSurat}\n\n` : '\n';
     const wewenangText = kuasa.daftarKuasa
       .filter((w) => w.trim())
       .map((w, i) => `   ${i + 1}. ${w}`)

@@ -78,6 +78,9 @@ export type KeteranganPresetId =
   | 'ket-kelakuan-baik'
   | 'ket-pindah'
   | 'ket-aktif-guru'
+  | 'ket-aktif-tugas'
+  | 'ket-usul-pppk-baru'
+  | 'ket-usul-pppk-perpanjangan'
   | 'ket-kustom';
 
 export interface KeteranganData {

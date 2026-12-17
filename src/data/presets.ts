@@ -119,6 +119,21 @@ export const KETERANGAN_PRESETS: PresetOption<KeteranganPresetId>[] = [
     summary: 'Untuk pemberkasan TPG, PPPK, kredit bank, atau administrasi kepegawaian',
   },
   {
+    id: 'ket-aktif-tugas',
+    label: 'Surat Aktif Melaksanakan Tugas',
+    summary: 'Menerangkan bahwa guru atau tenaga kependidikan aktif bertugas di sekolah',
+  },
+  {
+    id: 'ket-usul-pppk-baru',
+    label: 'Surat Usul Pengangkatan Baru Calon PPPK',
+    summary: 'Surat usul / pengantar pengangkatan pertama Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)',
+  },
+  {
+    id: 'ket-usul-pppk-perpanjangan',
+    label: 'Surat Usul Perpanjangan Masa Kerja PPPK',
+    summary: 'Surat usul perpanjangan kontrak / perjanjian kerja Pegawai Pemerintah dengan Perjanjian Kerja (PPPK)',
+  },
+  {
     id: 'ket-kustom',
     label: 'Surat Keterangan Kustom',
     summary: 'Keterangan kehilangan ijazah, domisili sekolah, atau keperluan khusus lain',
@@ -661,6 +676,12 @@ export function generateKeteranganNarrative(
     isiKeterangan = `Adalah benar peserta didik aktif ${sekolah} pada Kelas ${kelasJabatan} Tahun Ajaran ${ta}. Bersama ini menerangkan bahwa yang bersangkutan mengajukan pindah sekolah (mutasi) ke ${tujuan} dikarenakan ${alasan}. Seluruh kewajiban administrasi peserta didik di ${sekolah} telah diselesaikan dengan baik sesuai ketentuan yang berlaku.${extra}`;
   } else if (input.presetId === 'ket-aktif-guru') {
     isiKeterangan = `Adalah benar pendidik/tenaga kependidikan yang aktif bertugas di ${sekolah} dengan jabatan sebagai ${kelasJabatan} pada Tahun Ajaran ${ta}. Yang bersangkutan melaksanakan tugas kedinasan secara penuh dengan penuh rasa tanggung jawab. Surat keterangan ini dibuat untuk melengkapi persyaratan ${keperluan}.${extra}`;
+  } else if (input.presetId === 'ket-aktif-tugas') {
+    isiKeterangan = `Adalah benar nama tersebut di atas adalah Pendidik / Tenaga Kependidikan yang aktif bertugas di ${sekolah} dengan jabatan sebagai ${kelasJabatan} pada Tahun Ajaran ${ta}. Berdasarkan catatan absensi dan kepegawaian sekolah, yang bersangkutan secara nyata dan terus-menerus melaksanakan tugas kedinasan di ${sekolah} tanpa putus hingga saat ini. Surat keterangan aktif melaksanakan tugas ini dibuat untuk keperluan ${keperluan}.${extra}`;
+  } else if (input.presetId === 'ket-usul-pppk-baru') {
+    isiKeterangan = `Adalah benar pegawai non-ASN / tenaga honorer yang aktif mengabdi di ${sekolah} dengan jabatan sebagai ${kelasJabatan} pada Tahun Ajaran ${ta}. Yang bersangkutan telah memenuhi seluruh persyaratan masa pengabdian, kualifikasi akademik, dan administrasi kepegawaian. Sehubungan dengan hal tersebut, pihak sekolah mengusulkan yang bersangkutan untuk dapat diangkat sebagai Calon Pegawai Pemerintah dengan Perjanjian Kerja (PPPK) di lingkungan kerja ${sekolah}. Surat usul pengangkatan baru ini dibuat untuk melengkapi persyaratan ${keperluan}.${extra}`;
+  } else if (input.presetId === 'ket-usul-pppk-perpanjangan') {
+    isiKeterangan = `Adalah benar Pegawai Pemerintah dengan Perjanjian Kerja (PPPK) yang aktif melaksanakan tugas di ${sekolah} dengan jabatan sebagai ${kelasJabatan} pada Tahun Ajaran ${ta}. Berdasarkan hasil evaluasi kinerja yang baik serta kesinambungan kebutuhan organisasi unit kerja ${sekolah}, yang bersangkutan diusulkan untuk perpanjangan masa perjanjian kerja / kontrak kerja PPPK. Surat usul perpanjangan masa kerja ini dibuat untuk melengkapi persyaratan ${keperluan}.${extra}`;
   } else {
     isiKeterangan = `Adalah benar bagian dari warga ${sekolah} (${kelasJabatan}) pada Tahun Ajaran ${ta}. Surat keterangan ini diterbitkan secara resmi guna menerangkan bahwa ${nama} benar memerlukan dokumen ini untuk kepentingan ${keperluan}.${extra}`;
   }

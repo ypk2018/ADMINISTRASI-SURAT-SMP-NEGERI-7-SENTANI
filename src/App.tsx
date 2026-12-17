@@ -362,7 +362,7 @@ export default function App() {
           .join(', ') || activeTugas.tempatTujuan;
     } else if (draft.activeType === 'kuasa') {
       title = activeKuasa.keperluanKuasa || 'Surat Kuasa';
-      nomorSurat = activeKuasa.gunakanKop ? activeKuasa.nomorSurat : 'Surat Kuasa Pribadi';
+      nomorSurat = activeKuasa.nomorSurat;
       tanggalSurat = activeKuasa.tanggalSurat;
       subjectSummary = `${activeKuasa.pemberiNama} → ${activeKuasa.penerimaNama}`;
     } else {
@@ -501,12 +501,18 @@ export default function App() {
 
   return (
     <div className="print-reset min-h-screen flex flex-col bg-slate-50 text-slate-900">
-      {/* Dynamic print paper size injection for exact F4 vs A4 printer/PDF sizing */}
+      {/* Dynamic print paper size & margin injection matching F4/A4 and GSM 70%/80%/95% */}
       <style>{`
         @media print {
           @page {
             size: ${draft.paperSize === 'F4' ? '215mm 330mm' : '210mm 297mm'};
-            margin: 1.8cm 2cm 1.6cm 2cm;
+            margin: ${
+              currentDensity === '70%'
+                ? '1.3cm 1.6cm 1.2cm 1.6cm'
+                : currentDensity === '80%'
+                  ? '1.5cm 1.8cm 1.4cm 1.8cm'
+                  : '1.8cm 2cm 1.6cm 2cm'
+            };
           }
         }
       `}</style>

@@ -412,7 +412,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   };
 
   const handleKeteranganPresetChange = (presetId: KeteranganPresetId) => {
-    const isGuru = presetId === 'ket-aktif-guru';
+    const isGuru =
+      presetId === 'ket-aktif-guru' ||
+      presetId === 'ket-aktif-tugas' ||
+      presetId === 'ket-usul-pppk-baru' ||
+      presetId === 'ket-usul-pppk-perpanjangan';
     const defaultKeperluan =
       presetId === 'ket-aktif-siswa'
         ? 'Pengurusan Beasiswa Program Indonesia Pintar (PIP)'
@@ -422,13 +426,19 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             ? 'Persyaratan Mutasi / Pindah Sekolah'
             : presetId === 'ket-aktif-guru'
               ? 'Pemberkasan Tunjangan Profesi Guru (TPG)'
-              : 'Keperluan Administrasi Resmi';
+              : presetId === 'ket-aktif-tugas'
+                ? 'Kelengkapan Administrasi Kepegawaian dan Tunjangan'
+                : presetId === 'ket-usul-pppk-baru'
+                  ? 'Pemberkasan Usul Pengangkatan Baru Calon PPPK Tahun 2026'
+                  : presetId === 'ket-usul-pppk-perpanjangan'
+                    ? 'Pemberkasan Usul Perpanjangan Masa Perjanjian Kerja PPPK Tahun 2026'
+                    : 'Keperluan Administrasi Resmi';
 
     const draft: KeteranganData = {
       ...keterangan,
       presetId,
       kategoriSubjek: isGuru ? 'guru' : 'siswa',
-      kelasAtauJabatan: isGuru ? 'Guru Mata Pelajaran IPA' : 'VIII A',
+      kelasAtauJabatan: isGuru ? (presetId.startsWith('ket-usul-pppk') ? 'Guru Honorer / Tenaga Kependidikan' : 'Guru Mata Pelajaran') : 'VIII A',
       keperluan: defaultKeperluan,
       sekolahTujuan:
         presetId === 'ket-pindah' ? 'SMP Negeri 1 Jayapura' : keterangan.sekolahTujuan,
@@ -914,7 +924,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
       };
     } else if (presetId === 'kuasa-ortu-siswa') {
       defaults = {
-        gunakanKop: false,
+        gunakanKop: true,
         pemberiNama: 'Bapak Yakob Rumere',
         pemberiLabelIdentitas: 'NIK',
         pemberiNipAtauNik: '9103011405780002',
@@ -977,6 +987,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({
     });
   };
 
+  const handleSelectLetterType = (nextType: LetterType) => {
+    setShowNarrativeEditor(false);
+    onChangeType(nextType);
+  };
+
   return (
     <div className="space-y-6">
       {/* 1. Pemilih Bentuk Surat */}
@@ -986,11 +1001,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             01. Pilih Bentuk Surat
           </h2>
           <span className="text-xs text-slate-500">
-            Form & isi menyesuaikan pilihan
+            5 format resmi siap cetak
           </span>
         </div>
         <div
-          className="flex flex-wrap gap-1 p-1 bg-slate-100 rounded-lg border border-slate-200"
+          className="grid grid-cols-2 sm:grid-cols-6 gap-1.5 p-1.5 bg-slate-100 rounded-lg border border-slate-200"
           role="tablist"
           aria-label="Pilih bentuk surat"
         >
@@ -998,66 +1013,66 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             type="button"
             role="tab"
             aria-selected={activeType === 'sk'}
-            onClick={() => onChangeType('sk')}
-            className={`flex-1 min-w-[115px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            onClick={() => handleSelectLetterType('sk')}
+            className={`col-span-1 sm:col-span-2 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
               activeType === 'sk'
                 ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
-            Surat Keputusan (SK)
+            1. Surat Keputusan (SK)
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeType === 'keterangan'}
-            onClick={() => onChangeType('keterangan')}
-            className={`flex-1 min-w-[110px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            onClick={() => handleSelectLetterType('keterangan')}
+            className={`col-span-1 sm:col-span-2 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
               activeType === 'keterangan'
                 ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
-            Surat Keterangan
+            2. Surat Keterangan
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeType === 'pemberitahuan'}
-            onClick={() => onChangeType('pemberitahuan')}
-            className={`flex-1 min-w-[105px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            onClick={() => handleSelectLetterType('pemberitahuan')}
+            className={`col-span-1 sm:col-span-2 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
               activeType === 'pemberitahuan'
                 ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
-            Pemberitahuan
+            3. Surat Pemberitahuan
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeType === 'tugas'}
-            onClick={() => onChangeType('tugas')}
-            className={`flex-1 min-w-[120px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            onClick={() => handleSelectLetterType('tugas')}
+            className={`col-span-1 sm:col-span-3 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
               activeType === 'tugas'
                 ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
-            Perintah Tugas (SPT)
+            4. Surat Perintah Tugas (SPT)
           </button>
           <button
             type="button"
             role="tab"
             aria-selected={activeType === 'kuasa'}
-            onClick={() => onChangeType('kuasa')}
-            className={`flex-1 min-w-[100px] px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+            onClick={() => handleSelectLetterType('kuasa')}
+            className={`col-span-2 sm:col-span-3 px-2.5 py-2 text-xs font-semibold rounded-md transition-colors whitespace-nowrap text-center ${
               activeType === 'kuasa'
                 ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
             }`}
           >
-            Surat Kuasa
+            5. Surat Kuasa
           </button>
         </div>
       </section>
@@ -3155,18 +3170,6 @@ export const LetterForm: React.FC<LetterFormProps> = ({
               <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={kuasa.gunakanKop}
-                  onChange={(e) =>
-                    onChangeKuasa({ ...kuasa, gunakanKop: e.target.checked })
-                  }
-                  className="rounded border-slate-300 text-slate-900 focus:ring-slate-900"
-                />
-                <span>Gunakan Kop Sekolah & Nomor Surat Dinas</span>
-              </label>
-
-              <label className="inline-flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
-                <input
-                  type="checkbox"
                   checked={kuasa.sertakanMaterai}
                   onChange={(e) =>
                     onChangeKuasa({ ...kuasa, sertakanMaterai: e.target.checked })
@@ -3190,41 +3193,39 @@ export const LetterForm: React.FC<LetterFormProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              {kuasa.gunakanKop && (
-                <div>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <label htmlFor="kuasa-nomor" className="text-xs font-medium text-slate-700">
-                      Nomor Surat Kuasa
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onChangeKuasa({
-                          ...kuasa,
-                          nomorSurat: buildDefaultNomorSurat(
-                            'kuasa',
-                            nextSequence,
-                            school,
-                            kuasa.tanggalSurat
-                          ),
-                        })
-                      }
-                      className="text-xs text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
-                    >
-                      Nomor Baru
-                    </button>
-                  </div>
-                  <input
-                    id="kuasa-nomor"
-                    type="text"
-                    value={kuasa.nomorSurat}
-                    onChange={(e) =>
-                      onChangeKuasa({ ...kuasa, nomorSurat: e.target.value })
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label htmlFor="kuasa-nomor" className="text-xs font-medium text-slate-700">
+                    Nomor Surat Kuasa
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChangeKuasa({
+                        ...kuasa,
+                        nomorSurat: buildDefaultNomorSurat(
+                          'kuasa',
+                          nextSequence,
+                          school,
+                          kuasa.tanggalSurat
+                        ),
+                      })
                     }
-                    className={`${inputClass} font-mono-tabular`}
-                  />
+                    className="text-xs text-slate-600 hover:text-slate-900 underline whitespace-nowrap shrink-0"
+                  >
+                    Nomor Baru
+                  </button>
                 </div>
-              )}
+                <input
+                  id="kuasa-nomor"
+                  type="text"
+                  value={kuasa.nomorSurat}
+                  onChange={(e) =>
+                    onChangeKuasa({ ...kuasa, nomorSurat: e.target.value })
+                  }
+                  className={`${inputClass} font-mono-tabular`}
+                />
+              </div>
               <div>
                 <label htmlFor="kuasa-tempat" className={labelClass}>
                   Tempat Pembuatan
