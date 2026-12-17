@@ -663,7 +663,7 @@ export function generateKeteranganNarrative(
   const keperluan = input.keperluan || 'administrasi yang bersangkutan';
   const extra = input.detailTambahan?.trim() ? ` ${input.detailTambahan.trim()}` : '';
 
-  const kalimatPembuka = `Yang bertanda tangan di bawah ini, Kepala ${sekolah}, Kecamatan Sentani, Kabupaten Jayapura, menerangkan dengan sesungguhnya bahwa:`;
+  const kalimatPembuka = `Yang bertanda tangan di bawah ini, Kepala ${sekolah}, Distrik Sentani, Kabupaten Jayapura, menerangkan dengan sesungguhnya bahwa:`;
 
   let isiKeterangan = '';
   if (input.presetId === 'ket-aktif-siswa') {
@@ -832,7 +832,7 @@ export function createInitialSKData(school: SchoolConfig, seq = 1): SKData {
   };
 }
 
-export function createInitialKeteranganData(school: SchoolConfig, seq = 2): KeteranganData {
+export function createInitialKeteranganData(school: SchoolConfig, seq = 1): KeteranganData {
   const baseInput = {
     presetId: 'ket-aktif-siswa' as KeteranganPresetId,
     kategoriSubjek: 'siswa' as const,
@@ -861,7 +861,7 @@ export function createInitialKeteranganData(school: SchoolConfig, seq = 2): Kete
 
 export function createInitialPemberitahuanData(
   school: SchoolConfig,
-  seq = 3
+  seq = 1
 ): PemberitahuanData {
   const baseInput = {
     presetId: 'pem-rapat-ortu' as PemberitahuanPresetId,
@@ -988,7 +988,7 @@ export function generateTugasNarrative(
 
 export function createInitialTugasData(
   school: SchoolConfig,
-  seq = 4
+  seq = 1
 ): TugasData {
   const baseInput = {
     presetId: 'spt-dinas-luar' as TugasPresetId,
@@ -1107,7 +1107,7 @@ export function generateKuasaNarrative(
 
 export function createInitialKuasaData(
   school: SchoolConfig,
-  seq = 5
+  seq = 1
 ): KuasaData {
   const sekolah = formatSchoolTitleCase(school.namaSekolah);
   const baseInput = {

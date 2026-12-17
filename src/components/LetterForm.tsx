@@ -64,7 +64,11 @@ interface LetterFormProps {
   onChangeTugas: (next: TugasData) => void;
   kuasa: KuasaData;
   onChangeKuasa: (next: KuasaData) => void;
-  nextSequence: number;
+  nextSequenceSK: number;
+  nextSequenceKeterangan: number;
+  nextSequencePemberitahuan: number;
+  nextSequenceTugas: number;
+  nextSequenceKuasa: number;
   onPrintAllStudents?: () => void;
 }
 
@@ -87,7 +91,11 @@ export const LetterForm: React.FC<LetterFormProps> = ({
   onChangeTugas,
   kuasa,
   onChangeKuasa,
-  nextSequence,
+  nextSequenceSK,
+  nextSequenceKeterangan,
+  nextSequencePemberitahuan,
+  nextSequenceTugas,
+  nextSequenceKuasa,
   onPrintAllStudents,
 }) => {
   const [showNarrativeEditor, setShowNarrativeEditor] = useState(false);
@@ -1130,7 +1138,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         ...sk,
                         nomorSurat: buildDefaultNomorSurat(
                           'sk',
-                          nextSequence,
+                          nextSequenceSK,
                           school,
                           sk.tanggalSurat
                         ),
@@ -1751,7 +1759,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         ...keterangan,
                         nomorSurat: buildDefaultNomorSurat(
                           'keterangan',
-                          nextSequence,
+                          nextSequenceKeterangan,
                           school,
                           keterangan.tanggalSurat
                         ),
@@ -2143,7 +2151,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         ...pemberitahuan,
                         nomorSurat: buildDefaultNomorSurat(
                           'pemberitahuan',
-                          nextSequence,
+                          nextSequencePemberitahuan,
                           school,
                           pemberitahuan.tanggalSurat
                         ),
@@ -2726,7 +2734,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         ...tugas,
                         nomorSurat: buildDefaultNomorSurat(
                           'tugas',
-                          nextSequence,
+                          nextSequenceTugas,
                           school,
                           tugas.tanggalSurat
                         ),
@@ -3205,7 +3213,7 @@ export const LetterForm: React.FC<LetterFormProps> = ({
                         ...kuasa,
                         nomorSurat: buildDefaultNomorSurat(
                           'kuasa',
-                          nextSequence,
+                          nextSequenceKuasa,
                           school,
                           kuasa.tanggalSurat
                         ),

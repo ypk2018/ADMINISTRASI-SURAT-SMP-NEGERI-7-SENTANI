@@ -631,7 +631,11 @@ export default function App() {
                 onChangeKuasa={(next: KuasaData) =>
                   setDraft((prev) => ({ ...prev, kuasa: next }))
                 }
-                nextSequence={archive.length + 1}
+                nextSequenceSK={archive.filter((a) => a.type === 'sk').length + 1}
+                nextSequenceKeterangan={archive.filter((a) => a.type === 'keterangan').length + 1}
+                nextSequencePemberitahuan={archive.filter((a) => a.type === 'pemberitahuan').length + 1}
+                nextSequenceTugas={archive.filter((a) => a.type === 'tugas').length + 1}
+                nextSequenceKuasa={archive.filter((a) => a.type === 'kuasa').length + 1}
                 onPrintAllStudents={handlePrintAllStudents}
               />
             </section>
