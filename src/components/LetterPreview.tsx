@@ -544,7 +544,21 @@ export const LetterPreview: React.FC<LetterPreviewProps> = ({
           <div>
             <div className="text-center mb-5 keep-together">
               <div className={`font-bold ${titleMainClass} underline underline-offset-4 tracking-wide uppercase`}>
-                SURAT KETERANGAN
+                {keterangan.presetId === 'ket-aktif-tugas'
+                  ? 'SURAT KETERANGAN AKTIF MELAKSANAKAN TUGAS'
+                  : keterangan.presetId === 'ket-aktif-siswa'
+                    ? 'SURAT KETERANGAN SISWA AKTIF'
+                    : keterangan.presetId === 'ket-kelakuan-baik'
+                      ? 'SURAT KETERANGAN BERKELAKUAN BAIK'
+                      : keterangan.presetId === 'ket-pindah'
+                        ? 'SURAT KETERANGAN PINDAH SEKOLAH'
+                        : keterangan.presetId === 'ket-aktif-guru'
+                          ? 'SURAT KETERANGAN AKTIF MENGAJAR'
+                          : keterangan.presetId === 'ket-usul-pppk-baru'
+                            ? 'SURAT USUL PENGANGKATAN BARU CALON PPPK'
+                            : keterangan.presetId === 'ket-usul-pppk-perpanjangan'
+                              ? 'SURAT USUL PERPANJANGAN MASA KERJA PPPK'
+                              : 'SURAT KETERANGAN'}
               </div>
               <div className="mt-0.5">
                 Nomor: {keterangan.nomorSurat || '421.3/.../KET/...'}

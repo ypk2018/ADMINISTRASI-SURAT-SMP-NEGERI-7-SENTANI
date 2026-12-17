@@ -429,10 +429,26 @@ export function exportLetterToWordDoc(
     const ket = data as KeteranganData;
     fileName = `Surat_Keterangan_${ket.namaSubjek.replace(/\s+/g, '_') || 'SMPN7'}_${paperSize}_GSM${gsmDensity.replace('%', '')}.doc`;
     const isSiswa = ket.kategoriSubjek === 'siswa';
+    const titleText =
+      ket.presetId === 'ket-aktif-tugas'
+        ? 'SURAT KETERANGAN AKTIF MELAKSANAKAN TUGAS'
+        : ket.presetId === 'ket-aktif-siswa'
+          ? 'SURAT KETERANGAN SISWA AKTIF'
+          : ket.presetId === 'ket-kelakuan-baik'
+            ? 'SURAT KETERANGAN BERKELAKUAN BAIK'
+            : ket.presetId === 'ket-pindah'
+              ? 'SURAT KETERANGAN PINDAH SEKOLAH'
+              : ket.presetId === 'ket-aktif-guru'
+                ? 'SURAT KETERANGAN AKTIF MENGAJAR'
+                : ket.presetId === 'ket-usul-pppk-baru'
+                  ? 'SURAT USUL PENGANGKATAN BARU CALON PPPK'
+                  : ket.presetId === 'ket-usul-pppk-perpanjangan'
+                    ? 'SURAT USUL PERPANJANGAN MASA KERJA PPPK'
+                    : 'SURAT KETERANGAN';
     bodyHtml = `
       ${renderKopWordHtml(school, gsmDensity)}
       <div style="text-align:center; margin-bottom:18px; page-break-inside:avoid;">
-        <div style="font-weight:bold; font-size:${titleFontSize}; text-decoration:underline; text-transform:uppercase;">SURAT KETERANGAN</div>
+        <div style="font-weight:bold; font-size:${titleFontSize}; text-decoration:underline; text-transform:uppercase;">${titleText}</div>
         <div style="font-size:${bodyFontSize}; margin-top:2px;">Nomor: ${escapeHtml(ket.nomorSurat)}</div>
       </div>
       <p style="text-align:justify; text-indent:32px; margin-bottom:10px;">${nl2br(ket.kalimatPembuka)}</p>
